@@ -32,7 +32,7 @@ digital information.
 
 ## Project Status
 
-Phase 4 (DynamoDB persistence, key design, repositories, and atomic lifecycle transactions) is complete.
+Phases 4 and 5 (DynamoDB persistence, universal domain models, validation, lifecycle policy, and application services) are complete. Phase 6 (REST APIs) and Cognito/AI integrations are next.
 
 ## Local DynamoDB & Testing
 

@@ -114,7 +114,7 @@ class DynamoDbLocalTransactionsIT {
             txRepo.verifyVersion(tenantId, venueId, railAnnId, 2, fp2, verActor, "idem-7", "req-7", now);
             txRepo.supersedePublication(tenantId, venueId, railAnnId, 1, 2, 3L, 1L, 2L,
                     "RAILWAY", "PLATFORM_CHANGE", "HIGH", "Train 12855", "Platform 4", "Platform 4", "10:00", "Board",
-                    railSubj, v2Attrs, fp2, exp, true, verActor, "idem-8", "req-8", now);
+                    railSubj, v2Attrs, fp2, exp, true, null, verActor, "idem-8", "req-8", now);
 
             assertThat(announcementRepo.findVersion(tenantId, venueId, railAnnId, 1).orElseThrow().getPublicationStatus()).isEqualTo("SUPERSEDED");
             assertThat(announcementRepo.findVersion(tenantId, venueId, railAnnId, 2).orElseThrow().getPublicationStatus()).isEqualTo("PUBLISHED");
