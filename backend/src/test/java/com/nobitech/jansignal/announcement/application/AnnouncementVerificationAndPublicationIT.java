@@ -177,7 +177,7 @@ class AnnouncementVerificationAndPublicationIT {
             rec.setStatus("PENDING");
             rTable.putItem(rec);
 
-            reconciliationService.resolveConflict(actor, tenantId, venueId, reconId, d1.announcementId(), 1L, "k-8");
+            reconciliationService.resolveConflict(actor, tenantId, venueId, reconId, "APPROVE_SUPERSESSION", d1.announcementId(), 2, 1L, "k-8");
             publicationService.supersedePublication(actor,
                     new SupersedePublicationCommand(tenantId, venueId, d1.announcementId(), 2, 3L, 1L, reconId, "k-9"));
 

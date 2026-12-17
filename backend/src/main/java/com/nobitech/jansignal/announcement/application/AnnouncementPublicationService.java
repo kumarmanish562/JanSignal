@@ -166,7 +166,9 @@ public class AnnouncementPublicationService {
                                         .orElseThrow(() -> new BusinessConflictException(
                                                         "Reconciliation record not found"));
                         if ("RESOLVED".equals(rec.getStatus())
+                                        && "APPROVE_SUPERSESSION".equals(rec.getResolutionType())
                                         && cmd.announcementId().equals(rec.getSelectedAnnouncementId())
+                                        && Integer.valueOf(cmd.newVersionNumber()).equals(rec.getSelectedVersion())
                                         && Long.valueOf(cmd.expectedPublicationRevision())
                                                         .equals(rec.getExpectedPublicationRevision())) {
                                 reconciliationApproved = true;

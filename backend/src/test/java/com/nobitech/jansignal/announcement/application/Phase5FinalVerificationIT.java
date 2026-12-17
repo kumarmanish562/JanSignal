@@ -181,7 +181,7 @@ class Phase5FinalVerificationIT {
             rec.setVenueId(venueId);
             rec.setStatus("PENDING");
             rTable.putItem(rec);
-            reconciliationService.resolveConflict(actor, tenantId, venueId, reconId, d1.announcementId(), 1L, "k-11");
+            reconciliationService.resolveConflict(actor, tenantId, venueId, reconId, "APPROVE_SUPERSESSION", d1.announcementId(), 2, 1L, "k-11");
 
             // Simultaneous supersession race on expectedAggregateRevision=4,
             // expectedPublicationRevision=1

@@ -7,6 +7,7 @@ import com.nobitech.jansignal.auth.domain.ActorIdentity;
 import com.nobitech.jansignal.common.exception.BusinessConflictException;
 import com.nobitech.jansignal.common.exception.ResourceNotFoundException;
 import com.nobitech.jansignal.common.persistence.FingerprintUtils;
+import com.nobitech.jansignal.common.persistence.PagedResult;
 import com.nobitech.jansignal.reconciliation.persistence.ReconciliationRecordItem;
 import com.nobitech.jansignal.reconciliation.persistence.ReconciliationRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,6 +16,8 @@ import org.springframework.stereotype.Service;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
 
 @Service
 @ConditionalOnProperty(prefix = "jansignal.dynamodb", name = "enabled", havingValue = "true")
@@ -44,9 +47,26 @@ public class ReconciliationDecisionService {
         this.clock = clock;
     }
 
+    public List<ReconciliationRecordItem> listPendingConflicts(ActorIdentity actor, String tenantId, String venueId, int limit) {
+        AuthorizedContext ctx = authorizationService.authorize(actor, tenantId, venueId, "VERIFIER");
+        PagedResult<ReconciliationRecordItem> page = reconciliationRepository.listConflictQueue(ctx.tenantId(), ctx.venueId(), limit, null);
+        return page.items().stream()
+                .map(c -> reconciliationRepository.findById(ctx.tenantId(), ctx.venueId(), c.getReconciliationId()))
+                .flatMap(Optional::stream)
+                .filter(r -> "PENDING".equals(r.getStatus()))
+                .toList();
+    }
+
+    public ReconciliationRecordItem getConflict(ActorIdentity actor, String tenantId, String venueId, String reconId) {
+        AuthorizedContext ctx = authorizationService.authorize(actor, tenantId, venueId, "VERIFIER");
+        return reconciliationRepository.findById(ctx.tenantId(), ctx.venueId(), reconId)
+                .orElseThrow(() -> new ResourceNotFoundException("Reconciliation record not found"));
+    }
+
     public void resolveConflict(
             ActorIdentity actor, String tenantId, String venueId, String reconId,
-            String selectedAnnouncementId, long expectedPublicationRevision, String idempotencyKey) {
+            String resolutionType, String selectedAnnouncementId, int selectedVersion,
+            long expectedPublicationRevision, String idempotencyKey) {
         AuthorizedContext ctx = authorizationService.authorize(actor, tenantId, venueId, "VERIFIER");
         ReconciliationRecordItem rec = reconciliationRepository.findById(ctx.tenantId(), ctx.venueId(), reconId)
                 .orElseThrow(() -> new ResourceNotFoundException("Reconciliation record not found"));
@@ -55,11 +75,11 @@ public class ReconciliationDecisionService {
         }
         Instant now = clock.instant();
         String reqHash = FingerprintUtils.requestFingerprint("RESOLVE_CONFLICT", ctx.tenantId(), ctx.venueId(),
-                reconId, selectedAnnouncementId, String.valueOf(expectedPublicationRevision));
-        var txActor = new AnnouncementTransactionRepository.ActorContext(actor.issuer(), actor.subject(),
-                ctx.membershipRevision(), "VERIFIER");
+                reconId, resolutionType, selectedAnnouncementId, String.valueOf(selectedVersion),
+                String.valueOf(expectedPublicationRevision));
+        var txActor = new AnnouncementTransactionRepository.ActorContext(actor.issuer(), actor.subject(), ctx.membershipRevision(), "VERIFIER");
         transactionRepository.resolveConflict(
-                ctx.tenantId(), ctx.venueId(), reconId, selectedAnnouncementId,
+                ctx.tenantId(), ctx.venueId(), reconId, resolutionType, selectedAnnouncementId, selectedVersion,
                 expectedPublicationRevision, txActor, idempotencyKey, reqHash, now);
     }
 }

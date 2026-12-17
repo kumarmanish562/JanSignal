@@ -150,7 +150,7 @@ class ComprehensiveDynamoDbIT {
             rec.setPk(rKey.pk()); rec.setSk(rKey.sk()); rec.setReconciliationId(reconId);
             rec.setTenantId(tenantId); rec.setVenueId(venueA); rec.setStatus("PENDING");
             rTable.putItem(rec);
-            txRepo.resolveConflict(tenantId, venueA, reconId, ann1, 1L, verActor, "k-rc", "r-rc", now);
+            txRepo.resolveConflict(tenantId, venueA, reconId, "APPROVE_SUPERSESSION", ann1, 2, 1L, verActor, "k-rc", "r-rc", now);
             assertThat(reconRepo.findById(tenantId, venueA, reconId).orElseThrow().getStatus()).isEqualTo("RESOLVED");
 
             // 6. Expiration race: stale expirePublished cannot delete newer publication

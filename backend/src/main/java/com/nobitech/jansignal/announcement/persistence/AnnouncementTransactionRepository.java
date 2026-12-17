@@ -504,11 +504,13 @@ public class AnnouncementTransactionRepository {
                                         .tableName(tableName)
                                         .key(keyMap(reconKey))
                                         .conditionExpression(
-                                                        "#s = :resolved AND selectedAnnouncementId = :annId AND expectedPublicationRevision = :expPubRev")
+                                                        "#s = :resolved AND resolutionType = :approveSup AND selectedAnnouncementId = :annId AND selectedVersion = :newVer AND expectedPublicationRevision = :expPubRev")
                                         .expressionAttributeNames(Map.of("#s", "status"))
                                         .expressionAttributeValues(Map.of(
                                                         ":resolved", AttributeValue.fromS("RESOLVED"),
+                                                        ":approveSup", AttributeValue.fromS("APPROVE_SUPERSESSION"),
                                                         ":annId", AttributeValue.fromS(announcementId),
+                                                        ":newVer", AttributeValue.fromN(String.valueOf(newVersionNumber)),
                                                         ":expPubRev",
                                                         AttributeValue.fromN(
                                                                         String.valueOf(expectedPublicationRevision))))
@@ -778,7 +780,8 @@ public class AnnouncementTransactionRepository {
         }
 
         public void resolveConflict(
-                        String tenantId, String venueId, String reconId, String selectedAnnouncementId,
+                        String tenantId, String venueId, String reconId, String resolutionType,
+                        String selectedAnnouncementId, int selectedVersion,
                         long expectedPublicationRevision, ActorContext actor, String idempotencyKey, String requestHash,
                         Instant now) {
 
@@ -789,12 +792,14 @@ public class AnnouncementTransactionRepository {
                                 .tableName(tableName)
                                 .key(keyMap(reconKey))
                                 .updateExpression(
-                                                "SET #s = :resolved, selectedAnnouncementId = :selAnn, expectedPublicationRevision = :expPubRev, resolvedBy = :rby, resolvedAt = :rat REMOVE GSI1PK, GSI1SK")
+                                                "SET #s = :resolved, resolutionType = :resType, selectedAnnouncementId = :selAnn, selectedVersion = :selVer, expectedPublicationRevision = :expPubRev, resolvedBy = :rby, resolvedAt = :rat REMOVE GSI1PK, GSI1SK")
                                 .conditionExpression("#s = :pending")
                                 .expressionAttributeNames(Map.of("#s", "status"))
                                 .expressionAttributeValues(Map.of(
                                                 ":resolved", AttributeValue.fromS("RESOLVED"),
+                                                ":resType", AttributeValue.fromS(resolutionType),
                                                 ":selAnn", AttributeValue.fromS(selectedAnnouncementId),
+                                                ":selVer", AttributeValue.fromN(String.valueOf(selectedVersion)),
                                                 ":expPubRev",
                                                 AttributeValue.fromN(String.valueOf(expectedPublicationRevision)),
                                                 ":rby", AttributeValue.fromS(actor.subject()),

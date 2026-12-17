@@ -24,6 +24,8 @@ public class ReconciliationRecordItem {
     private String status;
     private List<String> candidateAnnouncementIds;
     private String selectedAnnouncementId;
+    private Integer selectedVersion;
+    private String resolutionType;
     private Long expectedPublicationRevision;
     private String resolvedBy;
     private Instant createdAt;
@@ -131,6 +133,22 @@ public class ReconciliationRecordItem {
 
     public void setSelectedAnnouncementId(String selectedAnnouncementId) {
         this.selectedAnnouncementId = selectedAnnouncementId;
+    }
+
+    public Integer getSelectedVersion() {
+        return selectedVersion;
+    }
+
+    public void setSelectedVersion(Integer selectedVersion) {
+        this.selectedVersion = selectedVersion;
+    }
+
+    public String getResolutionType() {
+        return resolutionType;
+    }
+
+    public void setResolutionType(String resolutionType) {
+        this.resolutionType = resolutionType;
     }
 
     public Long getExpectedPublicationRevision() {
