@@ -1,0 +1,43 @@
+# Java and Maven
+**/target/
+*.class
+*.log
+
+# IntelliJ IDEA
+.idea/
+*.iml
+*.iws
+*.ipr
+
+# VS Code
+.vscode/
+
+# Frontend
+**/node_modules/
+**/dist/
+**/coverage/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# AWS credentials
+.aws/
+credentials
+*.pem
+*.key
+
+# Operating system
+.DS_Store
+Thumbs.db
+
+# Temporary backups
+backend-gradle-backup/
+*.bak
+*.tmp
+
+# Local application configuration
+application-local.properties
+application-local.yml
+application-local.yaml
