@@ -41,3 +41,6 @@ backend-gradle-backup/
 application-local.properties
 application-local.yml
 application-local.yaml
+
+# Local DynamoDB data
+.local-data/

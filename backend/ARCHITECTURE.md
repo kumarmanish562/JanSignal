@@ -6,4 +6,4 @@ Spring Security permits only GET health checks without authentication. Other rou
 
 The global REST advice returns Spring `ProblemDetail` responses with generic unexpected-error details. Full exceptions are logged server-side; never place secrets, tokens, personal data, or stack traces in an API response. Add safe, field-level validation details only for client input errors.
 
-Future persistence and AI integrations are intentionally out of scope for this foundation.
+Future persistence and AI integrations are intentionally out of scope for this foundation. See [01-database-requirements.md](file:///m:/SpringBoot/Project/JanSignal/docs/database/01-database-requirements.md) for the Step 4.1 universal database requirements analysis.

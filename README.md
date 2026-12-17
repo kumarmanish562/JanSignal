@@ -32,7 +32,24 @@ digital information.
 
 ## Project Status
 
-Currently under development.
+Phase 4 (DynamoDB persistence, key design, repositories, and atomic lifecycle transactions) is complete.
+
+## Local DynamoDB & Testing
+
+Start DynamoDB Local and create `jansignal-local-core`:
+
+```powershell
+.\scripts\start-dynamodb-local.ps1
+.\scripts\create-dynamodb-table.ps1
+```
+
+Run unit/foundation tests and DynamoDB Local integration tests:
+
+```powershell
+cd backend
+.\mvnw.cmd clean verify "-DexcludedGroups=dynamodb-local"
+.\mvnw.cmd test "-Dtest=DynamoDbLocalConnectivityIT,DynamoDbLocalMappingIT,DynamoDbLocalRepositoriesIT,DynamoDbLocalTransactionsIT,ComprehensiveDynamoDbIT,SecurityAndRaceVerificationIT" "-Dgroups=dynamodb-local"
+```
 
 ## Guiding Principle
 

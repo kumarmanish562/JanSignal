@@ -54,7 +54,8 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(MissingServletRequestParameterException.class)
-    ResponseEntity<ProblemDetail> missingParameter(MissingServletRequestParameterException ex, HttpServletRequest request) {
+    ResponseEntity<ProblemDetail> missingParameter(MissingServletRequestParameterException ex,
+            HttpServletRequest request) {
         return ResponseEntity.badRequest().body(problem(HttpStatus.BAD_REQUEST, "Missing request parameter",
                 "A required request parameter is missing.", request));
     }
