@@ -13,7 +13,9 @@ import software.amazon.awssdk.enhanced.dynamodb.Key;
 import software.amazon.awssdk.enhanced.dynamodb.TableSchema;
 import software.amazon.awssdk.enhanced.dynamodb.model.Page;
 import software.amazon.awssdk.enhanced.dynamodb.model.QueryConditional;
+import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
+import software.amazon.awssdk.services.dynamodb.model.QueryResponse;
 
 import java.util.List;
 import java.util.Map;
@@ -26,12 +28,19 @@ public class AnnouncementRepository {
     private final DynamoDbTable<AnnouncementItem> metaTable;
     private final DynamoDbTable<AnnouncementVersionItem> versionTable;
     private final DynamoDbIndex<AnnouncementVersionItem> gsi1;
+    private final DynamoDbClient dynamoDbClient;
+    private final String tableName;
 
-    public AnnouncementRepository(DynamoDbEnhancedClient enhancedClient, DynamoDbProperties properties) {
+    public AnnouncementRepository(
+            DynamoDbEnhancedClient enhancedClient,
+            DynamoDbClient dynamoDbClient,
+            DynamoDbProperties properties) {
         this.metaTable = enhancedClient.table(properties.getTableName(), TableSchema.fromBean(AnnouncementItem.class));
         this.versionTable = enhancedClient.table(properties.getTableName(),
                 TableSchema.fromBean(AnnouncementVersionItem.class));
         this.gsi1 = versionTable.index("GSI1");
+        this.dynamoDbClient = dynamoDbClient;
+        this.tableName = properties.getTableName();
     }
 
     public Optional<AnnouncementItem> findMeta(String tenantId, String venueId, String announcementId) {
@@ -89,5 +98,33 @@ public class AnnouncementRepository {
             return new PagedResult<>(List.of(), null);
         }
         return new PagedResult<>(page.items(), page.lastEvaluatedKey());
+    }
+
+    public PagedResult<AnnouncementItem> findBySubjectOccurrence(
+            String tenantId, String venueId, String subjectType, String subjectIdentifier,
+            String occurrenceKey, int limit, Map<String, AttributeValue> exclusiveStartKey) {
+        int boundedLimit = Math.min(Math.max(limit, 1), 50);
+        String gsi2Pk = "SUBJ#" + tenantId + "#" + venueId + "#" + subjectType + "#" + subjectIdentifier + "#" + occurrenceKey;
+        QueryResponse response = dynamoDbClient.query(r -> {
+            r.tableName(tableName)
+                    .indexName("GSI2")
+                    .keyConditionExpression("GSI2PK = :pk")
+                    .expressionAttributeValues(Map.of(":pk", AttributeValue.builder().s(gsi2Pk).build()))
+                    .limit(boundedLimit);
+            if (exclusiveStartKey != null && !exclusiveStartKey.isEmpty()) {
+                r.exclusiveStartKey(exclusiveStartKey);
+            }
+        });
+        List<AnnouncementItem> items = response.items().stream()
+                .map(attrs -> {
+                    AnnouncementItem item = new AnnouncementItem();
+                    if (attrs.containsKey("announcementId") && attrs.get("announcementId").s() != null) {
+                        item.setAnnouncementId(attrs.get("announcementId").s());
+                    }
+                    return item;
+                })
+                .toList();
+        Map<String, AttributeValue> lastKey = response.hasLastEvaluatedKey() ? response.lastEvaluatedKey() : null;
+        return new PagedResult<>(items, lastKey);
     }
 }

@@ -20,6 +20,7 @@ import com.nobitech.jansignal.common.exception.ResourceNotFoundException;
 import com.nobitech.jansignal.common.persistence.FingerprintUtils;
 import com.nobitech.jansignal.common.persistence.IdempotencyItem;
 import com.nobitech.jansignal.common.persistence.IdempotencyRepository;
+import com.nobitech.jansignal.reconciliation.application.ReconciliationApplicationService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
@@ -38,6 +39,8 @@ public class AnnouncementVerificationService {
         private final IdempotencyRepository idempotencyRepository;
         private final AnnouncementLifecyclePolicy lifecyclePolicy;
         private final Clock clock;
+        @Autowired(required = false)
+        private ReconciliationApplicationService reconciliationApplicationService;
 
         @Autowired
         public AnnouncementVerificationService(
@@ -104,6 +107,11 @@ public class AnnouncementVerificationService {
                 var txRes = transactionRepository.verifyVersion(
                                 ctx.tenantId(), ctx.venueId(), cmd.announcementId(), cmd.versionNumber(),
                                 computedFp, txActor, cmd.idempotencyKey(), reqHash, now);
+
+                if (reconciliationApplicationService != null) {
+                        reconciliationApplicationService.reconcileVerifiedVersion(
+                                        ann, ver, ctx.domainType(), ctx.customDomainKey(), now);
+                }
 
                 return new AnnouncementOperationResult(
                                 txRes.announcementId(), txRes.versionNumber(),

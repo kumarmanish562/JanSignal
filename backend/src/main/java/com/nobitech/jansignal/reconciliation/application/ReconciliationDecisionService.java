@@ -51,7 +51,11 @@ public class ReconciliationDecisionService {
         AuthorizedContext ctx = authorizationService.authorize(actor, tenantId, venueId, "VERIFIER");
         PagedResult<ReconciliationRecordItem> page = reconciliationRepository.listConflictQueue(ctx.tenantId(), ctx.venueId(), limit, null);
         return page.items().stream()
-                .map(c -> reconciliationRepository.findById(ctx.tenantId(), ctx.venueId(), c.getReconciliationId()))
+                .map(c -> {
+                    String reconId = c.getReconciliationId() != null ? c.getReconciliationId()
+                            : (c.getSk() != null && c.getSk().startsWith("RECON#") ? c.getSk().substring(6) : null);
+                    return reconciliationRepository.findById(ctx.tenantId(), ctx.venueId(), reconId);
+                })
                 .flatMap(Optional::stream)
                 .filter(r -> "PENDING".equals(r.getStatus()))
                 .toList();
