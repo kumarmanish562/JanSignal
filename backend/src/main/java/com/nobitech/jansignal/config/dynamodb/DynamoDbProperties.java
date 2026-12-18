@@ -44,6 +44,9 @@ public class DynamoDbProperties {
                         "jansignal.dynamodb.endpoint must be a loopback address in LOCAL mode, got: "
                                 + endpoint.getHost());
             }
+        } else if (endpoint != null) {
+            throw new IllegalStateException(
+                    "jansignal.dynamodb.endpoint must not be set in CLOUD mode.");
         }
     }
 

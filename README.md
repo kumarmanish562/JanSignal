@@ -28,7 +28,10 @@ Its primary innovation is **Intelligent Announcement Reconciliation**:
 
 ## 3. Architecture & Technology Stack
 - **Implemented Backend:** Java 21 (Amazon Corretto), Spring Boot 4.2.0, Spring Security OAuth2 Resource Server (Cognito RS256 JWT), AWS SDK v2 (`2.30.38`) DynamoDB Enhanced Client, RFC 9457 `ProblemDetail`, HMAC-SHA256 `CursorCodec`, Durable Reconciliation Outbox (`ReconciliationWorkItem`) + `@Scheduled` Worker (`ReconciliationWorkScheduler`).
-- **Planned (Phase 11+):** Amazon S3 (audio storage), Amazon Transcribe, Amazon Bedrock, Amazon Translate, React/TypeScript frontend, CloudWatch, production IAM.
+- **Phase 11 (Completed):** AWS IAM Identity Center (`ap-south-1`), `jansignal-dev` SSO identity with MFA, and least-privilege `JanSignalDeveloperAccess` inline IAM policy ([Phase 11.1](docs/security/phase11-1-aws-security-foundation-assessment.md), [Phase 11.2](docs/security/phase11-2-secure-aws-development-identity.md)).
+- **Phase 12 (Completed):** AWS SDK v2 (`2.30.38`) foundation — centralized `AwsServicesProperties`, environment-isolated `AwsCredentialsConfig` (`LOCAL`/`DEVELOPMENT`/`PRODUCTION`), conditional `AwsServiceClientsConfig` (`S3`, `Transcribe`, `TranscribeStreaming`, `BedrockRuntime`, `Translate`), `ApacheHttpClient`/`NettyNioAsyncHttpClient` transport & `StandardRetryStrategy`, and `AwsExceptionClassifier` ([Phase 12.8 Closure](docs/architecture/phase12-8-aws-sdk-foundation-milestone-closure.md)).
+  - **Verified Baseline:** `155` ordinary tests passed, `35` DynamoDB Local integration tests passed, `1` opt-in Java SDK STS SSO test passed (`191` across separate runs).
+- **Next (Phase 13+):** Cloud DynamoDB (`jansignal-dev-core`) & S3 (`jansignal-dev-audio-714652266520`) provisioning, functional S3/Transcribe/Bedrock/Translate integration, React/TypeScript frontend, CloudWatch, production IAM.
 
 ## 4. Local Development & Testing (Windows PowerShell)
 ### Start DynamoDB Local & Backend

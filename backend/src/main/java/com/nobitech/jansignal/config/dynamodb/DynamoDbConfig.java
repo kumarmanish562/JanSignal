@@ -1,10 +1,12 @@
 package com.nobitech.jansignal.config.dynamodb;
 
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
+import software.amazon.awssdk.auth.credentials.AwsCredentialsProvider;
 import software.amazon.awssdk.auth.credentials.DefaultCredentialsProvider;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.core.client.config.ClientOverrideConfiguration;
@@ -21,7 +23,9 @@ import java.time.Duration;
 public class DynamoDbConfig {
 
     @Bean(destroyMethod = "close")
-    public DynamoDbClient dynamoDbClient(DynamoDbProperties properties) {
+    public DynamoDbClient dynamoDbClient(
+            DynamoDbProperties properties,
+            ObjectProvider<AwsCredentialsProvider> awsCredentialsProvider) {
         Duration apiTimeout = properties.getMode() == DynamoDbProperties.ConnectionMode.LOCAL
                 ? Duration.ofSeconds(15)
                 : Duration.ofSeconds(5);
@@ -42,7 +46,7 @@ public class DynamoDbConfig {
                     .credentialsProvider(StaticCredentialsProvider.create(
                             AwsBasicCredentials.create("jansignallocalkey", "jansignallocalsecret")));
         } else {
-            builder.credentialsProvider(DefaultCredentialsProvider.create());
+            builder.credentialsProvider(awsCredentialsProvider.getIfAvailable(DefaultCredentialsProvider::create));
         }
 
         return builder.build();
