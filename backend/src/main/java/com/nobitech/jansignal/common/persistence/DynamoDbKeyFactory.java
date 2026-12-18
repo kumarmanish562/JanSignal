@@ -145,6 +145,24 @@ public final class DynamoDbKeyFactory {
         return new DynamoDbKey("TENANT#" + t + "#VENUE#" + v, "RECON#" + r);
     }
 
+    public static DynamoDbKey reconciliationWorkKey(String tenantId, String venueId, String workId) {
+        String t = normalizeLowerId(tenantId, "tenantId", 36);
+        String v = normalizeLowerId(venueId, "venueId", 36);
+        String w = validateId(workId, "workId", 64);
+        return new DynamoDbKey("TENANT#" + t + "#VENUE#" + v + "#RECONWORK", "WORK#" + w);
+    }
+
+    public static String reconciliationWorkId(
+            String tenantId, String venueId, String announcementId, int versionNumber,
+            String contentFingerprint, String workType) {
+        String t = normalizeLowerId(tenantId, "tenantId", 36);
+        String v = normalizeLowerId(venueId, "venueId", 36);
+        String a = validateId(announcementId, "announcementId", 36);
+        String fp = contentFingerprint == null ? "" : contentFingerprint;
+        String wt = workType == null ? "RECONCILE_VERIFIED_VERSION" : workType;
+        return "rw-" + sha256Hex(t + "|" + v + "|" + a + "|" + versionNumber + "|" + fp + "|" + wt).substring(0, 24);
+    }
+
     public static DynamoDbKey idempotencyKey(String tenantId, String venueIdOrNull, String operationType,
             String issuer, String subject, String idempotencyKey) {
         String t = normalizeLowerId(tenantId, "tenantId", 36);

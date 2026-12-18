@@ -334,9 +334,43 @@ public class AnnouncementTransactionRepository {
                                 actor.subject(), null, now));
                 items.add(putIdempotency(tenantId, venueId, "VERIFY", actor, idempotencyKey, requestHash,
                                 announcementId, 200, now));
+                items.add(putReconciliationWork(tenantId, venueId, announcementId, versionNumber,
+                                expectedContentFingerprint, now));
 
                 executeTransaction(items);
                 return new TxResult(announcementId, versionNumber, 0L, false);
+        }
+
+        private TransactWriteItem putReconciliationWork(
+                        String tenantId, String venueId, String announcementId, int versionNumber,
+                        String contentFingerprint, Instant now) {
+                String workType = "RECONCILE_VERIFIED_VERSION";
+                String workId = DynamoDbKeyFactory.reconciliationWorkId(
+                                tenantId, venueId, announcementId, versionNumber, contentFingerprint, workType);
+                DynamoDbKey workKey = DynamoDbKeyFactory.reconciliationWorkKey(tenantId, venueId, workId);
+                String ts = DynamoDbKeyFactory.formatUtcTimestamp(now);
+                Map<String, AttributeValue> item = new java.util.HashMap<>();
+                item.put("PK", AttributeValue.fromS(workKey.pk()));
+                item.put("SK", AttributeValue.fromS(workKey.sk()));
+                item.put("GSI1PK", AttributeValue.fromS("RECONWORK#DUE"));
+                item.put("GSI1SK", AttributeValue.fromS(ts + "#" + workId));
+                item.put("workId", AttributeValue.fromS(workId));
+                item.put("tenantId", AttributeValue.fromS(tenantId));
+                item.put("venueId", AttributeValue.fromS(venueId));
+                item.put("announcementId", AttributeValue.fromS(announcementId));
+                item.put("versionNumber", AttributeValue.fromN(String.valueOf(versionNumber)));
+                item.put("contentFingerprint", AttributeValue.fromS(contentFingerprint));
+                item.put("workType", AttributeValue.fromS(workType));
+                item.put("status", AttributeValue.fromS("PENDING"));
+                item.put("attemptCount", AttributeValue.fromN("0"));
+                item.put("workRevision", AttributeValue.fromN("1"));
+                item.put("createdAt", AttributeValue.fromS(ts));
+                item.put("updatedAt", AttributeValue.fromS(ts));
+                return TransactWriteItem.builder().put(Put.builder()
+                                .tableName(tableName)
+                                .item(item)
+                                .conditionExpression("attribute_not_exists(PK)")
+                                .build()).build();
         }
 
         public TxResult rejectVersion(

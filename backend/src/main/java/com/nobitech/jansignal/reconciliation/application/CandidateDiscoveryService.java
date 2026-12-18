@@ -13,6 +13,8 @@ import com.nobitech.jansignal.reconciliation.domain.CandidateDiscoveryRequest;
 import com.nobitech.jansignal.reconciliation.domain.CandidateDiscoveryResult;
 import com.nobitech.jansignal.reconciliation.domain.CandidateDiscoveryStatus;
 import com.nobitech.jansignal.reconciliation.domain.ReconciliationCandidate;
+import com.nobitech.jansignal.reconciliation.persistence.SubjectLockItem;
+import com.nobitech.jansignal.reconciliation.persistence.SubjectLockRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
@@ -36,21 +38,38 @@ public class CandidateDiscoveryService {
 
     private final AnnouncementRepository announcementRepository;
     private final CurrentPublicationRepository currentPublicationRepository;
+    private final SubjectLockRepository subjectLockRepository;
     private final DomainPolicyRegistry policyRegistry;
+
+    public CandidateDiscoveryService(
+            AnnouncementRepository announcementRepository,
+            CurrentPublicationRepository currentPublicationRepository) {
+        this(announcementRepository, currentPublicationRepository, null, new DomainPolicyRegistry());
+    }
 
     @Autowired
     public CandidateDiscoveryService(
             AnnouncementRepository announcementRepository,
-            CurrentPublicationRepository currentPublicationRepository) {
-        this(announcementRepository, currentPublicationRepository, new DomainPolicyRegistry());
+            CurrentPublicationRepository currentPublicationRepository,
+            SubjectLockRepository subjectLockRepository) {
+        this(announcementRepository, currentPublicationRepository, subjectLockRepository, new DomainPolicyRegistry());
     }
 
     public CandidateDiscoveryService(
             AnnouncementRepository announcementRepository,
             CurrentPublicationRepository currentPublicationRepository,
             DomainPolicyRegistry policyRegistry) {
+        this(announcementRepository, currentPublicationRepository, null, policyRegistry);
+    }
+
+    public CandidateDiscoveryService(
+            AnnouncementRepository announcementRepository,
+            CurrentPublicationRepository currentPublicationRepository,
+            SubjectLockRepository subjectLockRepository,
+            DomainPolicyRegistry policyRegistry) {
         this.announcementRepository = announcementRepository;
         this.currentPublicationRepository = currentPublicationRepository;
+        this.subjectLockRepository = subjectLockRepository;
         this.policyRegistry = policyRegistry;
     }
 
@@ -81,6 +100,24 @@ public class CandidateDiscoveryService {
                     : CandidateDiscoveryStatus.INSUFFICIENT_SUBJECT_IDENTITY;
             return new CandidateDiscoveryResult(
                     status, auth, List.copyOf(deduped.values()), reasons, false, auth != null, false);
+        }
+
+        // 2b. Authoritative SUBJLOCK base-table ownership lookup (independent of GSI2 eventual consistency)
+        if (subjectLockRepository != null) {
+            Optional<SubjectLockItem> lockOpt = subjectLockRepository.findLock(
+                    request.tenantId(),
+                    request.venueId(),
+                    request.domainType().name(),
+                    sub.subjectType(),
+                    sub.subjectIdentifier(),
+                    sub.occurrenceKey(),
+                    request.category().name());
+            if (lockOpt.isPresent() && lockOpt.get().getAnnouncementId() != null) {
+                currentPublicationRepository.findCurrent(
+                                request.tenantId(), request.venueId(), lockOpt.get().getAnnouncementId())
+                        .ifPresent(cur -> addIfEligible(cur, request, now, deduped));
+                reasons.add("AUTHORITATIVE_SUBJECT_LOCK_CHECKED");
+            }
         }
 
         // 3. Bounded GSI2 subject occurrence discovery with strongly consistent CURRENT revalidation

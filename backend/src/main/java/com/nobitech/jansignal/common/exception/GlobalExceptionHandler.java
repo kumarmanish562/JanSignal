@@ -28,6 +28,21 @@ import java.util.stream.Collectors;
 public class GlobalExceptionHandler {
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
+    @ExceptionHandler(software.amazon.awssdk.core.exception.SdkException.class)
+    public ProblemDetail handleSdkException(
+            software.amazon.awssdk.core.exception.SdkException ex,
+            HttpServletRequest request) {
+        ProblemDetail pd = ProblemDetail.forStatusAndDetail(
+                HttpStatus.SERVICE_UNAVAILABLE,
+                "Service temporarily unavailable. Please retry.");
+        pd.setTitle("Service unavailable");
+        pd.setType(java.net.URI.create("https://jansignal.nobitech.com/problems/503"));
+        pd.setInstance(java.net.URI.create(request.getRequestURI()));
+        pd.setProperty("code", "INFRASTRUCTURE_UNAVAILABLE");
+        pd.setProperty("retryable", true);
+        return pd;
+    }
+
     @ExceptionHandler(AccessDeniedException.class)
     ResponseEntity<ProblemDetail> forbidden(HttpServletRequest request) {
         ProblemDetail detail = problem(HttpStatus.FORBIDDEN, "Access denied",

@@ -17,10 +17,12 @@ import com.nobitech.jansignal.auth.application.VenueAuthorizationService;
 import com.nobitech.jansignal.auth.domain.ActorIdentity;
 import com.nobitech.jansignal.common.exception.BusinessConflictException;
 import com.nobitech.jansignal.common.exception.ResourceNotFoundException;
+import com.nobitech.jansignal.common.persistence.DynamoDbKeyFactory;
 import com.nobitech.jansignal.common.persistence.FingerprintUtils;
 import com.nobitech.jansignal.common.persistence.IdempotencyItem;
 import com.nobitech.jansignal.common.persistence.IdempotencyRepository;
 import com.nobitech.jansignal.reconciliation.application.ReconciliationApplicationService;
+import com.nobitech.jansignal.reconciliation.application.ReconciliationWorkRecoveryService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
@@ -41,6 +43,8 @@ public class AnnouncementVerificationService {
         private final Clock clock;
         @Autowired(required = false)
         private ReconciliationApplicationService reconciliationApplicationService;
+        @Autowired(required = false)
+        private ReconciliationWorkRecoveryService reconciliationWorkRecoveryService;
 
         @Autowired
         public AnnouncementVerificationService(
@@ -108,7 +112,16 @@ public class AnnouncementVerificationService {
                                 ctx.tenantId(), ctx.venueId(), cmd.announcementId(), cmd.versionNumber(),
                                 computedFp, txActor, cmd.idempotencyKey(), reqHash, now);
 
-                if (reconciliationApplicationService != null) {
+                if (reconciliationWorkRecoveryService != null) {
+                        String workId = DynamoDbKeyFactory.reconciliationWorkId(
+                                        ctx.tenantId(), ctx.venueId(), cmd.announcementId(), cmd.versionNumber(),
+                                        computedFp, "RECONCILE_VERIFIED_VERSION");
+                        try {
+                                reconciliationWorkRecoveryService.processWork(ctx.tenantId(), ctx.venueId(), workId);
+                        } catch (RuntimeException ignored) {
+                                // Verification and durable ReconciliationWorkItem are already committed atomically.
+                        }
+                } else if (reconciliationApplicationService != null) {
                         reconciliationApplicationService.reconcileVerifiedVersion(
                                         ann, ver, ctx.domainType(), ctx.customDomainKey(), now);
                 }
