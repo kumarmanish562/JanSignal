@@ -110,7 +110,7 @@ class AnnouncementApplicationIT {
             assertThatThrownBy(() -> appService.createDraft(actor,
                     new CreateDraftCommand(tenantId, unauthVenue, AnnouncementCategory.QUEUE_UPDATE, subj, c1,
                             "k-unauth")))
-                    .isInstanceOf(BusinessConflictException.class);
+                    .isInstanceOf(org.springframework.security.access.AccessDeniedException.class);
 
             // 1. Create Draft
             AnnouncementOperationResult created = appService.createDraft(actor,

@@ -22,9 +22,15 @@ public class DynamoDbConfig {
 
     @Bean(destroyMethod = "close")
     public DynamoDbClient dynamoDbClient(DynamoDbProperties properties) {
+        Duration apiTimeout = properties.getMode() == DynamoDbProperties.ConnectionMode.LOCAL
+                ? Duration.ofSeconds(15)
+                : Duration.ofSeconds(5);
+        Duration attemptTimeout = properties.getMode() == DynamoDbProperties.ConnectionMode.LOCAL
+                ? Duration.ofSeconds(5)
+                : Duration.ofSeconds(2);
         ClientOverrideConfiguration overrideConfig = ClientOverrideConfiguration.builder()
-                .apiCallTimeout(Duration.ofSeconds(5))
-                .apiCallAttemptTimeout(Duration.ofSeconds(2))
+                .apiCallTimeout(apiTimeout)
+                .apiCallAttemptTimeout(attemptTimeout)
                 .build();
 
         DynamoDbClientBuilder builder = DynamoDbClient.builder()

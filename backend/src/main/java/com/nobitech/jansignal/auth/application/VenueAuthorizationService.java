@@ -11,6 +11,7 @@ import com.nobitech.jansignal.venue.persistence.TenantRepository;
 import com.nobitech.jansignal.venue.persistence.VenueItem;
 import com.nobitech.jansignal.venue.persistence.VenueRepository;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
 import java.util.Set;
@@ -32,9 +33,13 @@ public class VenueAuthorizationService {
         this.membershipRepository = membershipRepository;
     }
 
+    public AuthorizedContext authorizeVenueAccess(ActorIdentity actor, String tenantId, String venueId) {
+        return authorize(actor, tenantId, venueId, null);
+    }
+
     public AuthorizedContext authorize(ActorIdentity actor, String tenantId, String venueId, String requiredRole) {
         if (actor == null) {
-            throw new BusinessConflictException("Authenticated actor is required");
+            throw new AccessDeniedException("Authenticated actor is required");
         }
         TenantItem tenant = tenantRepository.findById(tenantId)
                 .orElseThrow(() -> new ResourceNotFoundException("Tenant not found"));
@@ -50,17 +55,17 @@ public class VenueAuthorizationService {
 
         OperatorMembershipItem membership = membershipRepository
                 .findMembership(tenantId, actor.issuer(), actor.subject())
-                .orElseThrow(() -> new BusinessConflictException("Operator membership not found"));
+                .orElseThrow(() -> new AccessDeniedException("Operator membership not found"));
         if (!"ACTIVE".equals(membership.getStatus())) {
-            throw new BusinessConflictException("Operator membership is not active");
+            throw new AccessDeniedException("Operator membership is not active");
         }
         Set<String> roles = membership.getRoles() == null ? Set.of() : membership.getRoles();
-        if (!roles.contains(requiredRole)) {
-            throw new BusinessConflictException("Missing required role: " + requiredRole);
+        if (roles.isEmpty() || (requiredRole != null && !roles.contains(requiredRole))) {
+            throw new AccessDeniedException("Missing required role");
         }
         Set<String> venueIds = membership.getVenueIds();
         if (venueIds == null || !venueIds.contains(venueId)) {
-            throw new BusinessConflictException("Operator is not assigned to venue");
+            throw new AccessDeniedException("Operator is not assigned to venue");
         }
 
         DomainType domainType = DomainType.valueOf(venue.getDomainType());
