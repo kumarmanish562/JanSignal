@@ -3,14 +3,20 @@ package com.nobitech.jansignal.announcement.api;
 import com.nobitech.jansignal.announcement.api.dto.response.PublicAnnouncementResponse;
 import com.nobitech.jansignal.announcement.api.dto.response.PublicVenueResponse;
 import com.nobitech.jansignal.announcement.application.PublicAnnouncementService;
+import com.nobitech.jansignal.publication.domain.CurrentPublication;
 import com.nobitech.jansignal.common.api.ApiValidationLimits;
 import com.nobitech.jansignal.common.api.PageResponse;
 import com.nobitech.jansignal.common.api.pagination.CursorCodec;
+import com.nobitech.jansignal.translation.domain.LanguageRegistry;
+import com.nobitech.jansignal.translation.domain.TranslationStatus;
+import com.nobitech.jansignal.translation.persistence.AnnouncementTranslationRepository;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
@@ -31,12 +37,29 @@ public class PublicAnnouncementController {
 
     private final PublicAnnouncementService publicAnnouncementService;
     private final CursorCodec cursorCodec;
+    private final AnnouncementTranslationRepository translationRepository;
+
+    @Autowired
+    public PublicAnnouncementController(
+            PublicAnnouncementService publicAnnouncementService,
+            CursorCodec cursorCodec,
+            ObjectProvider<AnnouncementTranslationRepository> translationRepositoryProvider) {
+        this(publicAnnouncementService, cursorCodec, translationRepositoryProvider.getIfAvailable());
+    }
 
     public PublicAnnouncementController(
             PublicAnnouncementService publicAnnouncementService,
             CursorCodec cursorCodec) {
+        this(publicAnnouncementService, cursorCodec, (AnnouncementTranslationRepository) null);
+    }
+
+    public PublicAnnouncementController(
+            PublicAnnouncementService publicAnnouncementService,
+            CursorCodec cursorCodec,
+            AnnouncementTranslationRepository translationRepository) {
         this.publicAnnouncementService = publicAnnouncementService;
         this.cursorCodec = cursorCodec;
+        this.translationRepository = translationRepository;
     }
 
     @GetMapping
@@ -53,11 +76,12 @@ public class PublicAnnouncementController {
     public ResponseEntity<PageResponse<PublicAnnouncementResponse>> getPublicFeed(
             @PathVariable @NotBlank @Size(max = 64) @Pattern(regexp = ApiValidationLimits.IDEMPOTENCY_KEY_PATTERN) String qrSlug,
             @RequestParam(defaultValue = "20") @Min(1) @Max(ApiValidationLimits.MAX_PAGE_SIZE) int limit,
-            @RequestParam(required = false) String cursor) {
+            @RequestParam(required = false) String cursor,
+            @RequestParam(defaultValue = "en") String lang) {
         var page = publicAnnouncementService.getPublicFeedPageByQr(qrSlug, limit, cursor, cursorCodec);
         List<PublicAnnouncementResponse> items = page.items()
                 .stream()
-                .map(AnnouncementApiMapper::toPublicResponse)
+                .map(pub -> toLocalizedPublicResponse(pub, lang))
                 .toList();
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
@@ -67,11 +91,44 @@ public class PublicAnnouncementController {
     @GetMapping("/announcements/{announcementId}")
     public ResponseEntity<PublicAnnouncementResponse> getCurrentAnnouncement(
             @PathVariable @NotBlank @Size(max = 64) @Pattern(regexp = ApiValidationLimits.IDEMPOTENCY_KEY_PATTERN) String qrSlug,
-            @PathVariable @NotBlank @Size(max = 64) @Pattern(regexp = ApiValidationLimits.IDEMPOTENCY_KEY_PATTERN) String announcementId) {
-        PublicAnnouncementResponse response = AnnouncementApiMapper.toPublicResponse(
-                publicAnnouncementService.getCurrentPublicationByQr(qrSlug, announcementId));
+            @PathVariable @NotBlank @Size(max = 64) @Pattern(regexp = ApiValidationLimits.IDEMPOTENCY_KEY_PATTERN) String announcementId,
+            @RequestParam(defaultValue = "en") String lang) {
+        CurrentPublication pub = publicAnnouncementService.getCurrentPublicationByQr(qrSlug, announcementId);
+        PublicAnnouncementResponse response = toLocalizedPublicResponse(pub, lang);
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
                 .body(response);
+    }
+
+    private PublicAnnouncementResponse toLocalizedPublicResponse(CurrentPublication pub, String lang) {
+        PublicAnnouncementResponse base = AnnouncementApiMapper.toPublicResponse(pub);
+        if (translationRepository == null || lang == null || lang.isBlank()) {
+            return base;
+        }
+        var targetOpt = LanguageRegistry.findByCode(lang);
+        if (targetOpt.isEmpty() || targetOpt.get().code().equalsIgnoreCase(base.language())) {
+            return base;
+        }
+        String targetCode = targetOpt.get().code();
+        return translationRepository
+                .findByVersionAndLanguage(pub.tenantId(), pub.venueId(), pub.announcementId(),
+                        pub.publishedVersionNumber(), targetCode)
+                .filter(tr -> tr.status() == TranslationStatus.TRANSLATED)
+                .map(tr -> new PublicAnnouncementResponse(
+                        base.announcementId(),
+                        base.category(),
+                        tr.translatedTitle() != null ? tr.translatedTitle() : base.title(),
+                        tr.translatedMessage() != null ? tr.translatedMessage() : base.message(),
+                        tr.translatedLocation() != null ? tr.translatedLocation() : base.location(),
+                        base.scheduledTime(),
+                        tr.translatedRequiredAction() != null ? tr.translatedRequiredAction() : base.requiredAction(),
+                        base.priority(),
+                        targetCode,
+                        base.publishedVersionNumber(),
+                        base.publicationRevision(),
+                        base.domainAttributes(),
+                        base.publishedAt(),
+                        base.expiresAt()))
+                .orElse(base);
     }
 }

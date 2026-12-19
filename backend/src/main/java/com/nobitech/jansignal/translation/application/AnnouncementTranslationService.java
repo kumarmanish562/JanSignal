@@ -6,39 +6,53 @@ import com.nobitech.jansignal.auth.application.VenueAuthorizationService;
 import com.nobitech.jansignal.auth.domain.ActorIdentity;
 import com.nobitech.jansignal.config.aws.AwsExceptionClassifier;
 import com.nobitech.jansignal.translation.domain.AnnouncementTranslationRecord;
+import com.nobitech.jansignal.translation.domain.LanguageDefinition;
+import com.nobitech.jansignal.translation.domain.LanguageRegistry;
 import com.nobitech.jansignal.translation.domain.TranslationStatus;
 import com.nobitech.jansignal.translation.persistence.AnnouncementTranslationRepository;
+import com.nobitech.jansignal.translation.provider.AmazonTranslateProvider;
+import com.nobitech.jansignal.translation.provider.TranslationProvider;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 import software.amazon.awssdk.core.exception.SdkException;
 import software.amazon.awssdk.services.translate.TranslateClient;
-import software.amazon.awssdk.services.translate.model.TranslateTextRequest;
 
 import java.time.Instant;
-import java.util.Locale;
 import java.util.Optional;
-import java.util.Set;
 
 @Service
 @ConditionalOnProperty(prefix = "jansignal.aws.translate", name = "enabled", havingValue = "true")
 public class AnnouncementTranslationService {
 
     private static final Logger log = LoggerFactory.getLogger(AnnouncementTranslationService.class);
-    private static final Set<String> SUPPORTED_LANGUAGES = Set.of("en", "hi");
 
-    private final TranslateClient translateClient;
+    private final TranslationProvider translationProvider;
     private final AnnouncementTranslationRepository translationRepository;
     private final AnnouncementApplicationService announcementService;
     private final VenueAuthorizationService authorizationService;
 
+    @Autowired
     public AnnouncementTranslationService(
             TranslateClient translateClient,
             AnnouncementTranslationRepository translationRepository,
             AnnouncementApplicationService announcementService,
             VenueAuthorizationService authorizationService) {
-        this.translateClient = translateClient;
+        this(
+                new AmazonTranslateProvider(translateClient),
+                translationRepository,
+                announcementService,
+                authorizationService);
+    }
+
+    public AnnouncementTranslationService(
+            TranslationProvider translationProvider,
+            AnnouncementTranslationRepository translationRepository,
+            AnnouncementApplicationService announcementService,
+            VenueAuthorizationService authorizationService) {
+        this.translationProvider = translationProvider;
         this.translationRepository = translationRepository;
         this.announcementService = announcementService;
         this.authorizationService = authorizationService;
@@ -52,19 +66,15 @@ public class AnnouncementTranslationService {
             int versionNumber,
             String targetLanguage) {
         authorizationService.authorizeVenueAccess(actor, tenantId, venueId);
-        String target = normalizeAndValidateLanguage(targetLanguage);
+        LanguageDefinition target = normalizeAndValidateLanguage(targetLanguage);
 
         AnnouncementVersion version = announcementService.getVersion(actor, tenantId, venueId, announcementId, versionNumber);
-        String sourceLang = version.content().language() == null ? "en" : version.content().language().toLowerCase(Locale.ROOT);
-        if (sourceLang.startsWith("en")) {
-            sourceLang = "en";
-        } else if (sourceLang.startsWith("hi")) {
-            sourceLang = "hi";
-        }
+        LanguageDefinition source = LanguageRegistry.findByCode(version.content().language())
+                .orElseGet(() -> LanguageRegistry.requireByCode("en"));
 
         String fingerprint = version.contentFingerprint() == null ? "" : version.contentFingerprint();
         Optional<AnnouncementTranslationRecord> existing =
-                translationRepository.findByVersionAndLanguage(tenantId, venueId, announcementId, versionNumber, target);
+                translationRepository.findByVersionAndLanguage(tenantId, venueId, announcementId, versionNumber, target.code());
         if (existing.isPresent()
                 && existing.get().status() == TranslationStatus.TRANSLATED
                 && fingerprint.equals(existing.get().sourceFingerprint())) {
@@ -72,9 +82,9 @@ public class AnnouncementTranslationService {
         }
 
         Instant now = Instant.now();
-        if (sourceLang.equals(target)) {
+        if (source.code().equals(target.code())) {
             AnnouncementTranslationRecord identity = new AnnouncementTranslationRecord(
-                    tenantId, venueId, announcementId, versionNumber, sourceLang, target, fingerprint,
+                    tenantId, venueId, announcementId, versionNumber, source.code(), target.code(), fingerprint,
                     version.content().title(), version.content().message(),
                     version.content().requiredAction(), version.content().location(),
                     TranslationStatus.TRANSLATED, null, now, now);
@@ -82,14 +92,25 @@ public class AnnouncementTranslationService {
             return identity;
         }
 
+        if (!translationProvider.isAvailable() || !translationProvider.supports(source, target)) {
+            AnnouncementTranslationRecord unavailable = new AnnouncementTranslationRecord(
+                    tenantId, venueId, announcementId, versionNumber, source.code(), target.code(), fingerprint,
+                    null, null, null, null,
+                    TranslationStatus.UNAVAILABLE,
+                    "Amazon Translate does not support " + target.englishName() + " (" + target.code() + ").",
+                    now, now);
+            translationRepository.save(unavailable);
+            return unavailable;
+        }
+
         try {
-            String title = translateIfPresent(version.content().title(), sourceLang, target);
-            String message = translateIfPresent(version.content().message(), sourceLang, target);
-            String requiredAction = translateIfPresent(version.content().requiredAction(), sourceLang, target);
-            String location = translateIfPresent(version.content().location(), sourceLang, target);
+            String title = translateIfPresent(version.content().title(), source, target);
+            String message = translateIfPresent(version.content().message(), source, target);
+            String requiredAction = translateIfPresent(version.content().requiredAction(), source, target);
+            String location = translateIfPresent(version.content().location(), source, target);
 
             AnnouncementTranslationRecord translated = new AnnouncementTranslationRecord(
-                    tenantId, venueId, announcementId, versionNumber, sourceLang, target, fingerprint,
+                    tenantId, venueId, announcementId, versionNumber, source.code(), target.code(), fingerprint,
                     title, message, requiredAction, location,
                     TranslationStatus.TRANSLATED, null, now, now);
             translationRepository.save(translated);
@@ -99,7 +120,7 @@ public class AnnouncementTranslationService {
             log.warn("Amazon Translate failed: code={} classification={} requestId={}",
                     sanitized.errorCode(), sanitized.classification(), sanitized.requestId());
             AnnouncementTranslationRecord unavailable = new AnnouncementTranslationRecord(
-                    tenantId, venueId, announcementId, versionNumber, sourceLang, target, fingerprint,
+                    tenantId, venueId, announcementId, versionNumber, source.code(), target.code(), fingerprint,
                     null, null, null, null,
                     TranslationStatus.UNAVAILABLE,
                     "Translation temporarily unavailable (" + sanitized.errorCode() + ").",
@@ -117,30 +138,21 @@ public class AnnouncementTranslationService {
             int versionNumber,
             String targetLanguage) {
         authorizationService.authorizeVenueAccess(actor, tenantId, venueId);
-        String target = normalizeAndValidateLanguage(targetLanguage);
-        return translationRepository.findByVersionAndLanguage(tenantId, venueId, announcementId, versionNumber, target);
+        LanguageDefinition target = normalizeAndValidateLanguage(targetLanguage);
+        return translationRepository.findByVersionAndLanguage(tenantId, venueId, announcementId, versionNumber, target.code());
     }
 
-    private String translateIfPresent(String text, String sourceLang, String targetLang) {
+    private String translateIfPresent(String text, LanguageDefinition source, LanguageDefinition target) {
         if (text == null || text.isBlank()) {
             return null;
         }
-        return translateClient.translateText(TranslateTextRequest.builder()
-                        .text(text)
-                        .sourceLanguageCode(sourceLang)
-                        .targetLanguageCode(targetLang)
-                        .build())
-                .translatedText();
+        return translationProvider.translate(text, source, target);
     }
 
-    private static String normalizeAndValidateLanguage(String language) {
+    private static LanguageDefinition normalizeAndValidateLanguage(String language) {
         if (language == null || language.isBlank()) {
-            throw new IllegalArgumentException("targetLanguage is required. Supported: en, hi.");
+            throw new IllegalArgumentException("targetLanguage is required.");
         }
-        String normalized = language.trim().toLowerCase(Locale.ROOT);
-        if (!SUPPORTED_LANGUAGES.contains(normalized)) {
-            throw new IllegalArgumentException("Unsupported targetLanguage. Supported values: en, hi.");
-        }
-        return normalized;
+        return LanguageRegistry.requireByCode(language);
     }
 }

@@ -38,6 +38,7 @@ public class SecurityConfig {
                                 .authorizeHttpRequests(auth -> {
                                         auth.requestMatchers(HttpMethod.GET, "/actuator/health",
                                                         "/actuator/health/**",
+                                                        "/api/v1/public/languages",
                                                         "/api/v1/public/venues/*",
                                                         "/api/v1/public/venues/*/announcements",
                                                         "/api/v1/public/venues/*/announcements/*")
@@ -70,6 +71,7 @@ public class SecurityConfig {
                                 .authorizeHttpRequests(auth -> {
                                         auth.requestMatchers(HttpMethod.GET, "/actuator/health",
                                                         "/actuator/health/**",
+                                                        "/api/v1/public/languages",
                                                         "/api/v1/public/venues/*",
                                                         "/api/v1/public/venues/*/announcements",
                                                         "/api/v1/public/venues/*/announcements/*")

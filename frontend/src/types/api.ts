@@ -1,0 +1,194 @@
+export type DomainType =
+  | 'RAILWAY'
+  | 'AIRPORT'
+  | 'HOSPITAL'
+  | 'UNIVERSITY'
+  | 'WEDDING'
+  | 'FESTIVAL';
+
+export type AnnouncementCategory =
+  | 'DELAY'
+  | 'GATE_CHANGE'
+  | 'PLATFORM_CHANGE'
+  | 'SCHEDULE_UPDATE'
+  | 'CANCELLATION'
+  | 'SAFETY_ADVISORY'
+  | 'QUEUE_UPDATE'
+  | 'GENERAL';
+
+export type AnnouncementPriority = 'CRITICAL' | 'HIGH' | 'NORMAL' | 'LOW';
+
+export interface ProblemDetail {
+  type?: string;
+  title?: string;
+  status?: number;
+  detail?: string;
+  instance?: string;
+  errors?: Record<string, string>;
+}
+
+export interface AuthMeResponse {
+  subject: string;
+  issuer: string;
+  authenticated: boolean;
+  hasActiveMembership: boolean;
+  displayName: string | null;
+  email: string | null;
+}
+
+export interface AccessibleTenantResponse {
+  tenantId: string;
+  name: string;
+  status: string;
+}
+
+export interface AccessibleVenueResponse {
+  tenantId: string;
+  venueId: string;
+  name: string;
+  domainType: DomainType | string;
+  qrSlug: string;
+  supportedLanguages: string[];
+  status: string;
+}
+
+export interface AudioUploadResponse {
+  uploadId: string;
+  venueId: string;
+  audioFormat: string;
+  contentType: string;
+  fileSizeBytes: number;
+  status: string;
+  createdAt: string;
+}
+
+export interface TranscriptionResponse {
+  transcriptionId: string;
+  uploadId: string;
+  languageCode: string;
+  status: 'PENDING' | 'SUBMITTED' | 'IN_PROGRESS' | 'COMPLETED' | 'FAILED';
+  transcript: string | null;
+  createdAt: string;
+  updatedAt: string;
+  failureReason: string | null;
+}
+
+export interface ExtractedAnnouncementDraft {
+  domain: string;
+  subjectType: string | null;
+  subjectIdentifier: string | null;
+  category: string | null;
+  title: string | null;
+  message: string | null;
+  location: string | null;
+  scheduledTime: string | null;
+  priority: string | null;
+  requiredAction: string | null;
+  sourceLanguage: string | null;
+  missingFields: string[];
+  ambiguousFields: string[];
+}
+
+export interface ExtractionResponse {
+  extracted: ExtractedAnnouncementDraft;
+  sourceText: string;
+  sourceType: 'TRANSCRIPTION' | 'MANUAL_TEXT';
+  transcriptionId: string | null;
+  validationErrors: string[];
+  validationWarnings: string[];
+  operatorReviewRequired: boolean;
+  eligibleForDraftCreation: boolean;
+}
+
+export interface AnnouncementVersionResponse {
+  announcementId: string;
+  versionNumber: number;
+  draftRevision: number;
+  category: AnnouncementCategory;
+  subjectReference: {
+    subjectType: string;
+    subjectIdentifier: string;
+    occurrenceKey: string;
+    displayLabel: string | null;
+  };
+  content: {
+    title: string;
+    message: string;
+    location: string | null;
+    scheduledTime: string | null;
+    requiredAction: string | null;
+    priority: AnnouncementPriority;
+    language: string;
+    domainAttributes: Record<string, string>;
+    expiresAt: string | null;
+  };
+  contentFingerprint: string;
+  verificationStatus: string;
+  publicationStatus: string;
+  createdAt: string;
+}
+
+export interface AnnouncementOperationResponse {
+  announcementId: string;
+  versionNumber: number;
+  draftRevision: number;
+  verificationStatus: string;
+  publicationStatus: string;
+  publicationRevision?: number;
+}
+
+export interface ReconciliationResponse {
+  reconciliationId: string;
+  status: string;
+  matchOutcome: string;
+  resolutionType: string | null;
+  selectedAnnouncementId: string;
+  selectedVersion: number;
+  expectedPublicationRevision: number;
+  candidateAnnouncementIds: string[];
+  createdAt: string;
+  resolvedAt: string | null;
+}
+
+export interface TranslationResponse {
+  announcementId: string;
+  versionNumber: number;
+  sourceLanguage: string;
+  targetLanguage: string;
+  status: 'TRANSLATED' | 'UNAVAILABLE';
+  translatedTitle: string | null;
+  translatedMessage: string | null;
+  translatedRequiredAction: string | null;
+  translatedLocation: string | null;
+  failureReason: string | null;
+  updatedAt: string;
+}
+
+export interface PublicVenueResponse {
+  venueName: string;
+  domainType: string;
+  qrSlug: string;
+  supportedLanguages: string[];
+}
+
+export interface PublicAnnouncementResponse {
+  announcementId: string;
+  category: AnnouncementCategory;
+  title: string;
+  message: string;
+  location: string | null;
+  scheduledTime: string | null;
+  requiredAction: string | null;
+  priority: AnnouncementPriority;
+  language: string;
+  publishedVersionNumber: number;
+  publicationRevision: number;
+  domainAttributes: Record<string, string>;
+  publishedAt: string;
+  expiresAt: string | null;
+}
+
+export interface PageResponse<T> {
+  items: T[];
+  nextCursor: string | null;
+}

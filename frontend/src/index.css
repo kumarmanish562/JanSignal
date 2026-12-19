@@ -1,0 +1,32 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    font-family:
+      'Inter',
+      'Noto Sans',
+      'Noto Sans Devanagari',
+      'Noto Sans Bengali',
+      'Noto Sans Gurmukhi',
+      'Noto Sans Gujarati',
+      'Noto Sans Oriya',
+      'Noto Sans Tamil',
+      'Noto Sans Telugu',
+      'Noto Sans Kannada',
+      'Noto Sans Malayalam',
+      'Noto Nastaliq Urdu',
+      system-ui,
+      -apple-system,
+      BlinkMacSystemFont,
+      'Segoe UI',
+      Roboto,
+      sans-serif;
+    background-color: #F8FAFC;
+    color: #0F172A;
+  }
+
+  :focus-visible {
+    outline: 3px solid #0D9488;
+    outline-offset: 2px;
+  }
+}
