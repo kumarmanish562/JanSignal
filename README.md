@@ -31,7 +31,10 @@ Its primary innovation is **Intelligent Announcement Reconciliation**:
 - **Phase 11 (Completed):** AWS IAM Identity Center (`ap-south-1`), `jansignal-dev` SSO identity with MFA, and least-privilege `JanSignalDeveloperAccess` inline IAM policy ([Phase 11.1](docs/security/phase11-1-aws-security-foundation-assessment.md), [Phase 11.2](docs/security/phase11-2-secure-aws-development-identity.md)).
 - **Phase 12 (Completed):** AWS SDK v2 (`2.30.38`) foundation — centralized `AwsServicesProperties`, environment-isolated `AwsCredentialsConfig` (`LOCAL`/`DEVELOPMENT`/`PRODUCTION`), conditional `AwsServiceClientsConfig` (`S3`, `Transcribe`, `TranscribeStreaming`, `BedrockRuntime`, `Translate`), `ApacheHttpClient`/`NettyNioAsyncHttpClient` transport & `StandardRetryStrategy`, and `AwsExceptionClassifier` ([Phase 12.8 Closure](docs/architecture/phase12-8-aws-sdk-foundation-milestone-closure.md)).
   - **Verified Baseline:** `155` ordinary tests passed, `35` DynamoDB Local integration tests passed, `1` opt-in Java SDK STS SSO test passed (`191` across separate runs).
-- **Next (Phase 13+):** Cloud DynamoDB (`jansignal-dev-core`) & S3 (`jansignal-dev-audio-714652266520`) provisioning, functional S3/Transcribe/Bedrock/Translate integration, React/TypeScript frontend, CloudWatch, production IAM.
+- **Phase 13 (CONDITIONAL PASS):** Cloud DynamoDB table `jansignal-dev-core` (`ap-south-1`, `PAY_PER_REQUEST`, `ACTIVE`) provisioned and verified for connectivity (`1/1`), CRUD/conditional writes/transactions/rollback (`1/1`), and 6-domain workflow observations ([Phase 13 Closure](docs/architecture/phase13-dynamodb-milestone-closure.md)).
+- **Phase 14 (PASS):** Private S3 bucket `jansignal-dev-audio-714652266520` (`ap-south-1`) provisioned & live verified (`S3CloudUploadIT` `1/1`), secure audio upload API (`POST /api/v1/operator/tenants/{tenantId}/venues/{venueId}/audio/upload`), and durable DynamoDB `AudioUploadRepository` persistence ([Phase 14 Doc](docs/architecture/phase14-s3-audio-upload-implementation.md)).
+- **Phase 15 (Implemented — Live Transcribe Pending Approval):** Amazon Transcribe batch API (`POST/GET /api/v1/operator/tenants/{tenantId}/venues/{venueId}/transcriptions`, `en-IN`/`en-US`/`hi-IN`, durable `TranscriptionJobRepository`, deterministic job names, private S3 transcript parsing) ([Phase 15 Doc](docs/architecture/phase15-amazon-transcribe-batch-integration.md)).
+- **Next (Accelerated MVP):** Amazon Bedrock Nova Lite extraction, Amazon Translate (EN/HI), React/TypeScript frontend, Public QR feed, AWS deployment.
 
 ## 4. Local Development & Testing (Windows PowerShell)
 ### Start DynamoDB Local & Backend
@@ -55,11 +58,13 @@ cd M:\SpringBoot\Project\JanSignal\backend
 - `scripts/verify-cognito-lifecycle.ps1`: Full real-Cognito announcement lifecycle + reconciliation + supersession verification (`-ResumeAnnouncementId` supported).
 
 ## 5. Current Verification Status
-- **Ordinary Suite:** `125` passed, `0` failures, `0` errors, `0` skipped (`BUILD SUCCESS`).
-- **DynamoDB Local Integration Suite (`*IT`):** `35` executed, `34` passed, `0` failures, `1` error (`DynamoDbLocalConnectivityIT` `describeTable` timeout at `15000ms` during full-suite run; passes `1/1` standalone).
-- **Combined:** `159 / 160` passing.
+- **Ordinary Suite (`-DexcludedGroups=dynamodb-local,aws-sso,dynamodb-cloud,s3-cloud`):** `161` passed, `0` failures, `0` errors, `0` skipped (`BUILD SUCCESS`).
+- **DynamoDB Local Integration Suite (`*IT`):** Latest run (Phase 13.8.4) `35` executed, `33` passed, `0` failures, `2` errors (`15000 ms` `ApiCallTimeoutException` under load); prior baseline (Phase 12.7.3) was `35/35` passing.
+- **Cloud Integration (Opt-In):** `AwsStsAuthenticationIT` `1/1`, `DynamoDbCloudConnectivityIT` `1/1`, `DynamoDbCloudPersistenceIT` `1/1` passed. `JanSignalCloudDomainPersistenceIT` errored `6/6` in `finally` cleanup (bug fixed, re-run deferred; see [Phase 13 Closure](docs/architecture/phase13-dynamodb-milestone-closure.md)).
 - **Simulated Data Disclaimer:** All railway, airport, hospital, university, wedding, and festival announcements in tests and scripts are simulated demonstration fixtures.
 
 ## 6. Documentation Index
 - [Phase 8 Authentication & Cognito Verification](docs/security/03-phase8-authentication-verification.md)
 - [Phase 9 Backend Acceptance Report](docs/testing/phase9-backend-acceptance.md)
+- [Phase 12 AWS SDK Foundation Closure](docs/architecture/phase12-8-aws-sdk-foundation-milestone-closure.md)
+- [Phase 13 Cloud DynamoDB Conditional Closure](docs/architecture/phase13-dynamodb-milestone-closure.md)

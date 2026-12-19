@@ -1,0 +1,14 @@
+{
+  "Rules": [
+    {
+      "ID": "ExpireTemporaryAudioAndTranscribeOutput7Days",
+      "Status": "Enabled",
+      "Filter": {
+        "Prefix": ""
+      },
+      "Expiration": {
+        "Days": 7
+      }
+    }
+  ]
+}
