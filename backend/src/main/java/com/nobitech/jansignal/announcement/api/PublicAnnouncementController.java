@@ -3,6 +3,7 @@ package com.nobitech.jansignal.announcement.api;
 import com.nobitech.jansignal.announcement.api.dto.response.PublicAnnouncementResponse;
 import com.nobitech.jansignal.announcement.api.dto.response.PublicVenueResponse;
 import com.nobitech.jansignal.announcement.application.PublicAnnouncementService;
+import com.nobitech.jansignal.announcement.application.PublicFeedSseBroker;
 import com.nobitech.jansignal.publication.domain.CurrentPublication;
 import com.nobitech.jansignal.common.api.ApiValidationLimits;
 import com.nobitech.jansignal.common.api.PageResponse;
@@ -19,6 +20,7 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.CacheControl;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -26,6 +28,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.util.List;
 
@@ -38,28 +41,46 @@ public class PublicAnnouncementController {
     private final PublicAnnouncementService publicAnnouncementService;
     private final CursorCodec cursorCodec;
     private final AnnouncementTranslationRepository translationRepository;
+    private final PublicFeedSseBroker sseBroker;
 
     @Autowired
     public PublicAnnouncementController(
             PublicAnnouncementService publicAnnouncementService,
             CursorCodec cursorCodec,
-            ObjectProvider<AnnouncementTranslationRepository> translationRepositoryProvider) {
-        this(publicAnnouncementService, cursorCodec, translationRepositoryProvider.getIfAvailable());
+            ObjectProvider<AnnouncementTranslationRepository> translationRepositoryProvider,
+            ObjectProvider<PublicFeedSseBroker> sseBrokerProvider) {
+        this(
+                publicAnnouncementService,
+                cursorCodec,
+                translationRepositoryProvider.getIfAvailable(),
+                sseBrokerProvider.getIfAvailable());
     }
 
     public PublicAnnouncementController(
             PublicAnnouncementService publicAnnouncementService,
             CursorCodec cursorCodec) {
-        this(publicAnnouncementService, cursorCodec, (AnnouncementTranslationRepository) null);
+        this.publicAnnouncementService = publicAnnouncementService;
+        this.cursorCodec = cursorCodec;
+        this.translationRepository = null;
+        this.sseBroker = null;
     }
 
     public PublicAnnouncementController(
             PublicAnnouncementService publicAnnouncementService,
             CursorCodec cursorCodec,
             AnnouncementTranslationRepository translationRepository) {
+        this(publicAnnouncementService, cursorCodec, translationRepository, null);
+    }
+
+    public PublicAnnouncementController(
+            PublicAnnouncementService publicAnnouncementService,
+            CursorCodec cursorCodec,
+            AnnouncementTranslationRepository translationRepository,
+            PublicFeedSseBroker sseBroker) {
         this.publicAnnouncementService = publicAnnouncementService;
         this.cursorCodec = cursorCodec;
         this.translationRepository = translationRepository;
+        this.sseBroker = sseBroker;
     }
 
     @GetMapping
@@ -86,6 +107,16 @@ public class PublicAnnouncementController {
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
                 .body(new PageResponse<>(items, page.nextCursor()));
+    }
+
+    @GetMapping(value = "/events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter streamVenueEvents(
+            @PathVariable @NotBlank @Size(max = 64) @Pattern(regexp = ApiValidationLimits.IDEMPOTENCY_KEY_PATTERN) String qrSlug) {
+        if (sseBroker == null) {
+            throw new IllegalStateException("SSE streaming is not enabled.");
+        }
+        var venue = publicAnnouncementService.resolveActiveVenue(qrSlug);
+        return sseBroker.subscribe(venue.getTenantId(), venue.getVenueId());
     }
 
     @GetMapping("/announcements/{announcementId}")

@@ -53,4 +53,8 @@ public class VenueRepository {
         }
         return new PagedResult<>(page.items(), page.lastEvaluatedKey());
     }
+
+    public void save(VenueItem item) {
+        table.putItem(item);
+    }
 }

@@ -4,6 +4,7 @@ import com.nobitech.jansignal.announcement.domain.AnnouncementCategory;
 import com.nobitech.jansignal.announcement.domain.AnnouncementContent;
 import com.nobitech.jansignal.announcement.domain.AnnouncementPriority;
 import com.nobitech.jansignal.announcement.domain.AnnouncementValidity;
+import com.nobitech.jansignal.translation.domain.LanguageRegistry;
 import com.nobitech.jansignal.venue.domain.DomainType;
 import com.nobitech.jansignal.common.api.PageResponse;
 import com.nobitech.jansignal.common.api.pagination.CursorCodec;
@@ -64,8 +65,7 @@ public class PublicAnnouncementService {
                 DomainType domainType = venue.getDomainType() == null
                                 ? DomainType.CUSTOM
                                 : DomainType.valueOf(venue.getDomainType());
-                // Only advertise languages actually supported by the current implementation (English).
-                List<String> supportedLanguages = List.of("en");
+                List<String> supportedLanguages = List.copyOf(LanguageRegistry.codes());
                 return new PublicVenueInfo(
                                 venue.getName(),
                                 domainType,
@@ -99,7 +99,7 @@ public class PublicAnnouncementService {
                 return getCurrentPublication(venue.getTenantId(), venue.getVenueId(), announcementId);
         }
 
-        private VenueItem resolveActiveVenue(String qrOrSlug) {
+        public VenueItem resolveActiveVenue(String qrOrSlug) {
                 PublicVenueLookupItem lookup = lookupRepository.findByQrOrSlug(qrOrSlug)
                                 .orElseThrow(() -> new ResourceNotFoundException("Public venue not found"));
                 TenantItem tenant = tenantRepository.findById(lookup.getTenantId())

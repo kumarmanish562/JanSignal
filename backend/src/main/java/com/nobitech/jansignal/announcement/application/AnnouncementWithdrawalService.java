@@ -28,6 +28,7 @@ import com.nobitech.jansignal.publication.persistence.CurrentPublicationItem;
 import com.nobitech.jansignal.publication.persistence.CurrentPublicationRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
@@ -46,6 +47,8 @@ public class AnnouncementWithdrawalService {
         private final DomainPolicyRegistry policyRegistry;
         private final AnnouncementLifecyclePolicy lifecyclePolicy;
         private final Clock clock;
+        @Autowired(required = false)
+        private ApplicationEventPublisher eventPublisher;
 
         @Autowired
         public AnnouncementWithdrawalService(
@@ -169,6 +172,15 @@ public class AnnouncementWithdrawalService {
                                 ctx.domainType().name(), ann.category().name(),
                                 AnnouncementMapper.toEmbeddable(ann.subjectReference()), hasLock,
                                 txActor, cmd.idempotencyKey(), reqHash, now);
+
+                if (eventPublisher != null) {
+                        try {
+                                eventPublisher.publishEvent(new PublicFeedChangeEvent(
+                                                ctx.tenantId(), ctx.venueId(), txRes.announcementId(), "WITHDRAWN", now));
+                        } catch (Exception ignored) {
+                                // SSE delivery failure must never affect authoritative withdrawal
+                        }
+                }
 
                 return new AnnouncementOperationResult(
                                 txRes.announcementId(), txRes.versionNumber(),

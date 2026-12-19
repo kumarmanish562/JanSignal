@@ -1,0 +1,9 @@
+{
+  "name": "JanSignal Public Announcements",
+  "short_name": "JanSignal",
+  "description": "Every Voice. Every Language. Every Person. Verified real-time public venue announcements.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F8FAFC",
+  "theme_color": "#0D9488"
+}

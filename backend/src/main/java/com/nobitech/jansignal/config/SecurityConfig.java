@@ -40,8 +40,11 @@ public class SecurityConfig {
                                                         "/actuator/health/**",
                                                         "/api/v1/public/languages",
                                                         "/api/v1/public/venues/*",
+                                                        "/api/v1/public/venues/*/events",
                                                         "/api/v1/public/venues/*/announcements",
-                                                        "/api/v1/public/venues/*/announcements/*")
+                                                        "/api/v1/public/venues/*/announcements/*",
+                                                        "/api/v1/public/venues/*/announcements/*/audio",
+                                                        "/api/v1/public/venues/*/announcements/*/audio/status")
                                                         .permitAll();
                                         if (publicDocsEnabled) {
                                                 auth.requestMatchers(HttpMethod.GET, "/swagger-ui/**",
@@ -73,8 +76,11 @@ public class SecurityConfig {
                                                         "/actuator/health/**",
                                                         "/api/v1/public/languages",
                                                         "/api/v1/public/venues/*",
+                                                        "/api/v1/public/venues/*/events",
                                                         "/api/v1/public/venues/*/announcements",
-                                                        "/api/v1/public/venues/*/announcements/*")
+                                                        "/api/v1/public/venues/*/announcements/*",
+                                                        "/api/v1/public/venues/*/announcements/*/audio",
+                                                        "/api/v1/public/venues/*/announcements/*/audio/status")
                                                         .permitAll();
                                         if (publicDocsEnabled) {
                                                 auth.requestMatchers(HttpMethod.GET, "/swagger-ui/**",

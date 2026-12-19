@@ -12,6 +12,9 @@ import { ReconciliationPage } from './pages/ReconciliationPage';
 import { AnnouncementHistoryPage } from './pages/AnnouncementHistoryPage';
 import { VenueQrPage } from './pages/VenueQrPage';
 import { PublicVenueFeedPage } from './pages/PublicVenueFeedPage';
+import { PublicAnnouncementDetailPage } from './pages/PublicAnnouncementDetailPage';
+import { AdminWorkspacePage } from './pages/AdminWorkspacePage';
+import { TranslationCenterPage } from './pages/TranslationCenterPage';
 import type { ReactNode } from 'react';
 
 const queryClient = new QueryClient({
@@ -44,6 +47,7 @@ export function App() {
             <Route path="/login" element={<LoginPage />} />
             <Route path="/auth/callback" element={<AuthCallbackPage />} />
             <Route path="/venue/:publicVenueId" element={<PublicVenueFeedPage />} />
+            <Route path="/venue/:publicVenueId/announcements/:announcementId" element={<PublicAnnouncementDetailPage />} />
 
             <Route
               path="/operator"
@@ -59,7 +63,9 @@ export function App() {
               <Route path="verification" element={<VerificationQueuePage />} />
               <Route path="reconciliation" element={<ReconciliationPage />} />
               <Route path="announcements" element={<AnnouncementHistoryPage />} />
+              <Route path="translations" element={<TranslationCenterPage />} />
               <Route path="venues" element={<VenueQrPage />} />
+              <Route path="admin" element={<AdminWorkspacePage />} />
             </Route>
           </Routes>
         </BrowserRouter>

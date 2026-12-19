@@ -7,20 +7,21 @@ export interface LanguageOption {
   direction: LanguageDirection;
   provider: 'AMAZON_TRANSLATE';
   transcribeSupported: boolean;
+  pollySupported: boolean;
 }
 
 export const SUPPORTED_LANGUAGES: readonly LanguageOption[] = [
-  { code: 'en', englishName: 'English', nativeName: 'English', direction: 'ltr', provider: 'AMAZON_TRANSLATE', transcribeSupported: true },
-  { code: 'hi', englishName: 'Hindi', nativeName: 'हिन्दी', direction: 'ltr', provider: 'AMAZON_TRANSLATE', transcribeSupported: true },
-  { code: 'bn', englishName: 'Bengali', nativeName: 'বাংলা', direction: 'ltr', provider: 'AMAZON_TRANSLATE', transcribeSupported: false },
-  { code: 'gu', englishName: 'Gujarati', nativeName: 'ગુજરાતી', direction: 'ltr', provider: 'AMAZON_TRANSLATE', transcribeSupported: false },
-  { code: 'kn', englishName: 'Kannada', nativeName: 'ಕನ್ನಡ', direction: 'ltr', provider: 'AMAZON_TRANSLATE', transcribeSupported: false },
-  { code: 'ml', englishName: 'Malayalam', nativeName: 'മലയാളം', direction: 'ltr', provider: 'AMAZON_TRANSLATE', transcribeSupported: false },
-  { code: 'mr', englishName: 'Marathi', nativeName: 'मराठी', direction: 'ltr', provider: 'AMAZON_TRANSLATE', transcribeSupported: false },
-  { code: 'pa', englishName: 'Punjabi', nativeName: 'ਪੰਜਾਬੀ', direction: 'ltr', provider: 'AMAZON_TRANSLATE', transcribeSupported: false },
-  { code: 'ta', englishName: 'Tamil', nativeName: 'தமிழ்', direction: 'ltr', provider: 'AMAZON_TRANSLATE', transcribeSupported: false },
-  { code: 'te', englishName: 'Telugu', nativeName: 'తెలుగు', direction: 'ltr', provider: 'AMAZON_TRANSLATE', transcribeSupported: false },
-  { code: 'ur', englishName: 'Urdu', nativeName: 'اردو', direction: 'rtl', provider: 'AMAZON_TRANSLATE', transcribeSupported: false },
+  { code: 'en', englishName: 'English', nativeName: 'English', direction: 'ltr', provider: 'AMAZON_TRANSLATE', transcribeSupported: true, pollySupported: true },
+  { code: 'hi', englishName: 'Hindi', nativeName: 'हिन्दी', direction: 'ltr', provider: 'AMAZON_TRANSLATE', transcribeSupported: true, pollySupported: true },
+  { code: 'bn', englishName: 'Bengali', nativeName: 'বাংলা', direction: 'ltr', provider: 'AMAZON_TRANSLATE', transcribeSupported: false, pollySupported: false },
+  { code: 'gu', englishName: 'Gujarati', nativeName: 'ગુજરાતી', direction: 'ltr', provider: 'AMAZON_TRANSLATE', transcribeSupported: false, pollySupported: false },
+  { code: 'kn', englishName: 'Kannada', nativeName: 'ಕನ್ನಡ', direction: 'ltr', provider: 'AMAZON_TRANSLATE', transcribeSupported: false, pollySupported: false },
+  { code: 'ml', englishName: 'Malayalam', nativeName: 'മലയാളം', direction: 'ltr', provider: 'AMAZON_TRANSLATE', transcribeSupported: false, pollySupported: false },
+  { code: 'mr', englishName: 'Marathi', nativeName: 'मराठी', direction: 'ltr', provider: 'AMAZON_TRANSLATE', transcribeSupported: false, pollySupported: false },
+  { code: 'pa', englishName: 'Punjabi', nativeName: 'ਪੰਜਾਬੀ', direction: 'ltr', provider: 'AMAZON_TRANSLATE', transcribeSupported: false, pollySupported: false },
+  { code: 'ta', englishName: 'Tamil', nativeName: 'தமிழ்', direction: 'ltr', provider: 'AMAZON_TRANSLATE', transcribeSupported: false, pollySupported: false },
+  { code: 'te', englishName: 'Telugu', nativeName: 'తెలుగు', direction: 'ltr', provider: 'AMAZON_TRANSLATE', transcribeSupported: false, pollySupported: false },
+  { code: 'ur', englishName: 'Urdu', nativeName: 'اردو', direction: 'rtl', provider: 'AMAZON_TRANSLATE', transcribeSupported: false, pollySupported: false },
 ] as const;
 
 export const DEFAULT_LANGUAGE_CODE = 'en';

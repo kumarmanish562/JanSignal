@@ -29,4 +29,8 @@ public class PublicVenueLookupRepository {
                 .consistentRead(true));
         return Optional.ofNullable(item);
     }
+
+    public void save(PublicVenueLookupItem item) {
+        table.putItem(item);
+    }
 }

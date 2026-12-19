@@ -29,4 +29,8 @@ public class TenantRepository {
                 .consistentRead(true));
         return Optional.ofNullable(item);
     }
+
+    public void save(TenantItem item) {
+        table.putItem(item);
+    }
 }

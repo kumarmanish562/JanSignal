@@ -33,6 +33,12 @@ public final class ExtractionNormalizerAndValidator {
     private static final Pattern TRAIN_DIGITS = Pattern.compile("^\\d{3,6}$");
     private static final Pattern LOCATION_WORD_NUMBER = Pattern.compile(
             "(?i)\\b(platform|gate|room|hall|stage)\\s+(?:number\\s+)?(zero|one|two|three|four|five|six|seven|eight|nine|ten|\\d+[A-Za-z]?)\\b");
+    private static final Pattern CHANGE_CUE = Pattern.compile(
+            "(?i)\\b(change|changed|changing|instead|moved|moving|shifted|shifting|revised|updated|new\\s+platform|new\\s+gate|now\\s+at|now\\s+arrive|now\\s+arriving|now\\s+depart|now\\s+departing)\\b");
+    private static final Set<AnnouncementCategory> LOCATION_CRITICAL_CATEGORIES = Set.of(
+            AnnouncementCategory.PLATFORM_CHANGE,
+            AnnouncementCategory.GATE_CHANGE,
+            AnnouncementCategory.QUEUE_UPDATE);
 
     private static final Map<String, String> WORD_TO_DIGIT = Map.ofEntries(
             Map.entry("zero", "0"),
@@ -114,6 +120,13 @@ public final class ExtractionNormalizerAndValidator {
             message = normalizeWhitespace(sourceText);
         }
         String location = normalizeLocation(textField(root, "location"));
+        if ((location == null || location.isBlank()) && sourceText != null && !sourceText.isBlank()) {
+            Matcher locMatcher = LOCATION_WORD_NUMBER.matcher(sourceText);
+            if (locMatcher.find()) {
+                location = normalizeLocation(locMatcher.group(0));
+                warnings.add("location was omitted by extraction and recovered from source text as '" + location + "' for operator review.");
+            }
+        }
         String scheduledTime = normalizeWhitespace(textField(root, "scheduledTime"));
         String requiredAction = normalizeWhitespace(textField(root, "requiredAction"));
         String sourceLanguage = normalizeWhitespace(textField(root, "sourceLanguage"));
@@ -168,8 +181,29 @@ public final class ExtractionNormalizerAndValidator {
             }
         }
 
+        // Guard against misclassifying routine initial arrivals as PLATFORM_CHANGE / GATE_CHANGE
+        if (category != null && sourceText != null && !sourceText.isBlank()) {
+            boolean isChangeCategory = "PLATFORM_CHANGE".equals(category) || "GATE_CHANGE".equals(category);
+            if (isChangeCategory && !CHANGE_CUE.matcher(sourceText).find()) {
+                warnings.add("category '" + category + "' has no explicit change/move cue in source text; normalized to GENERAL for operator review.");
+                category = AnnouncementCategory.GENERAL.name();
+            }
+        }
+
         if (location == null || location.isBlank()) {
-            warnings.add("location is missing; operator should verify before publishing.");
+            boolean locationRequired = false;
+            if (category != null) {
+                try {
+                    locationRequired = LOCATION_CRITICAL_CATEGORIES.contains(AnnouncementCategory.valueOf(category));
+                } catch (IllegalArgumentException ignored) {
+                    locationRequired = false;
+                }
+            }
+            if (locationRequired) {
+                errors.add("location is required for category " + category + ".");
+            } else {
+                warnings.add("location is missing; operator should verify before publishing.");
+            }
         } else if (location.length() > MAX_LOCATION_LENGTH) {
             errors.add("location exceeds maximum length of " + MAX_LOCATION_LENGTH + ".");
         }

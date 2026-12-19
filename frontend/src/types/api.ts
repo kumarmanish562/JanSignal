@@ -42,6 +42,14 @@ export interface AccessibleTenantResponse {
   status: string;
 }
 
+export interface OperatorMembershipSummary {
+  tenantId: string;
+  tenantName: string;
+  roles: string[];
+  venueIds: string[];
+  status: string;
+}
+
 export interface AccessibleVenueResponse {
   tenantId: string;
   venueId: string;
@@ -191,4 +199,78 @@ export interface PublicAnnouncementResponse {
 export interface PageResponse<T> {
   items: T[];
   nextCursor: string | null;
+}
+
+export interface TenantSummaryResponse {
+  tenantId: string;
+  name: string;
+  status: string;
+  revision: number | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+}
+
+export interface VenueAdminResponse {
+  tenantId: string;
+  venueId: string;
+  name: string;
+  domainType: string;
+  timezone: string;
+  defaultLanguage: string;
+  supportedLanguages: string[];
+  qrOrSlug: string;
+  status: string;
+  revision: number | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+}
+
+export interface OperatorAdminResponse {
+  tenantId: string;
+  issuer: string;
+  subject: string;
+  roles: string[];
+  venueIds: string[];
+  status: string;
+  membershipRevision: number | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+}
+
+export interface FieldDifference {
+  field: string;
+  currentValue: string | null;
+  candidateValue: string | null;
+  differenceType: 'CHANGED' | 'ADDED' | 'REMOVED' | 'UNCHANGED';
+  requiresReview: boolean;
+}
+
+export interface ReconciliationComparisonResponse {
+  reconciliationId: string;
+  status: string;
+  matchOutcome: string;
+  expectedPublicationRevision: number;
+  authoritativePublication: PublicAnnouncementResponse | null;
+  candidateVersion: AnnouncementVersionResponse | null;
+  fieldDifferences: FieldDifference[];
+}
+
+export interface AuditEventSummaryResponse {
+  eventId: string;
+  eventType: string;
+  actorSubject: string;
+  actorRole: string;
+  details: string | null;
+  createdAt: string;
+}
+
+export interface SpeechStatusResponse {
+  announcementId: string;
+  versionNumber: number;
+  language: string;
+  voiceId: string | null;
+  engine: string | null;
+  status: 'READY' | 'UNAVAILABLE' | 'UNSUPPORTED_VOICE';
+  failureReason: string | null;
+  updatedAt: string | null;
 }

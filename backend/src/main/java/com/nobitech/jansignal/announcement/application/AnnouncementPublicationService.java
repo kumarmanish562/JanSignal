@@ -29,6 +29,7 @@ import com.nobitech.jansignal.reconciliation.persistence.ReconciliationRecordIte
 import com.nobitech.jansignal.reconciliation.persistence.ReconciliationRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
@@ -48,6 +49,8 @@ public class AnnouncementPublicationService {
         private final DomainPolicyRegistry policyRegistry;
         private final AnnouncementLifecyclePolicy lifecyclePolicy;
         private final Clock clock;
+        @Autowired(required = false)
+        private ApplicationEventPublisher eventPublisher;
 
         @Autowired
         public AnnouncementPublicationService(
@@ -123,6 +126,8 @@ public class AnnouncementPublicationService {
                                 AnnouncementMapper.toEmbeddable(ann.subjectReference()), c.domainAttributes(),
                                 ver.contentFingerprint(), c.expiresAt(), requireLock,
                                 txActor, cmd.idempotencyKey(), reqHash, now);
+
+                publishNotificationSafely(ctx.tenantId(), ctx.venueId(), txRes.announcementId(), "PUBLISHED", now);
 
                 return new AnnouncementOperationResult(
                                 txRes.announcementId(), txRes.versionNumber(),
@@ -207,10 +212,23 @@ public class AnnouncementPublicationService {
                                 cmd.reconciliationId(),
                                 txActor, cmd.idempotencyKey(), reqHash, now);
 
+                publishNotificationSafely(ctx.tenantId(), ctx.venueId(), txRes.announcementId(), "SUPERSEDED", now);
+
                 return new AnnouncementOperationResult(
                                 txRes.announcementId(), txRes.versionNumber(),
                                 VerificationStatus.VERIFIED, PublicationStatus.PUBLISHED,
                                 txRes.revision(), txRes.idempotentReplay());
+        }
+
+        private void publishNotificationSafely(String tenantId, String venueId, String announcementId, String eventType, Instant now) {
+                if (eventPublisher == null) {
+                        return;
+                }
+                try {
+                        eventPublisher.publishEvent(new PublicFeedChangeEvent(tenantId, venueId, announcementId, eventType, now));
+                } catch (Exception ignored) {
+                        // SSE delivery failure must never affect authoritative publication
+                }
         }
 
         private Optional<AnnouncementOperationResult> checkReplay(

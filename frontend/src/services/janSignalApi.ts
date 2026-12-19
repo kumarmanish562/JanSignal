@@ -1,4 +1,5 @@
 import { apiFetch, newIdempotencyKey } from '../lib/apiClient';
+import { env } from '../lib/env';
 import type {
   AccessibleTenantResponse,
   AccessibleVenueResponse,
@@ -9,10 +10,17 @@ import type {
   AudioUploadResponse,
   AuthMeResponse,
   ExtractionResponse,
+  OperatorMembershipSummary,
   PageResponse,
+  SpeechStatusResponse,
   PublicAnnouncementResponse,
   PublicVenueResponse,
   ReconciliationResponse,
+  ReconciliationComparisonResponse,
+  AuditEventSummaryResponse,
+  TenantSummaryResponse,
+  OperatorAdminResponse,
+  VenueAdminResponse,
   TranscriptionResponse,
   TranslationResponse,
 } from '../types/api';
@@ -21,6 +29,7 @@ export const janSignalApi = {
   // Auth & workspace discovery
   getMe: () => apiFetch<AuthMeResponse>('/api/v1/auth/me'),
   getTenants: () => apiFetch<AccessibleTenantResponse[]>('/api/v1/auth/tenants'),
+  getMemberships: () => apiFetch<OperatorMembershipSummary[]>('/api/v1/auth/memberships'),
   getVenues: (tenantId: string) =>
     apiFetch<AccessibleVenueResponse[]>(`/api/v1/auth/tenants/${encodeURIComponent(tenantId)}/venues`),
 
@@ -245,6 +254,27 @@ export const janSignalApi = {
       `/api/v1/operator/tenants/${encodeURIComponent(tenantId)}/venues/${encodeURIComponent(venueId)}/reconciliation/conflicts?limit=20`,
     ),
 
+  getConflictComparison: (tenantId: string, venueId: string, reconciliationId: string) =>
+    apiFetch<ReconciliationComparisonResponse>(
+      `/api/v1/operator/tenants/${encodeURIComponent(tenantId)}/venues/${encodeURIComponent(venueId)}/reconciliation/conflicts/${encodeURIComponent(reconciliationId)}/comparison`,
+    ),
+
+  getAnnouncementAudit: (tenantId: string, venueId: string, announcementId: string) =>
+    apiFetch<AuditEventSummaryResponse[]>(
+      `/api/v1/operator/tenants/${encodeURIComponent(tenantId)}/venues/${encodeURIComponent(venueId)}/announcements/${encodeURIComponent(announcementId)}/audit`,
+    ),
+
+  getTranslation: (
+    tenantId: string,
+    venueId: string,
+    announcementId: string,
+    version: number,
+    targetLanguage: string,
+  ) =>
+    apiFetch<TranslationResponse>(
+      `/api/v1/operator/tenants/${encodeURIComponent(tenantId)}/venues/${encodeURIComponent(venueId)}/announcements/${encodeURIComponent(announcementId)}/versions/${version}/translations/${encodeURIComponent(targetLanguage)}`,
+    ),
+
   resolveConflict: (
     tenantId: string,
     venueId: string,
@@ -293,4 +323,115 @@ export const janSignalApi = {
       `/api/v1/public/venues/${encodeURIComponent(publicVenueId)}/announcements?limit=20&lang=${encodeURIComponent(lang)}`,
       { requireAuth: false },
     ),
+
+  getPublicAnnouncement: (publicVenueId: string, announcementId: string, lang = 'en') =>
+    apiFetch<PublicAnnouncementResponse>(
+      `/api/v1/public/venues/${encodeURIComponent(publicVenueId)}/announcements/${encodeURIComponent(announcementId)}?lang=${encodeURIComponent(lang)}`,
+      { requireAuth: false },
+    ),
+
+  // Speech Synthesis (Amazon Polly)
+  synthesizeSpeech: (
+    tenantId: string,
+    venueId: string,
+    announcementId: string,
+    version: number,
+    targetLanguage: string,
+  ) =>
+    apiFetch<SpeechStatusResponse>(
+      `/api/v1/operator/tenants/${encodeURIComponent(tenantId)}/venues/${encodeURIComponent(venueId)}/announcements/${encodeURIComponent(announcementId)}/versions/${version}/speech?targetLanguage=${encodeURIComponent(targetLanguage)}`,
+      { method: 'POST' },
+    ),
+
+  getOperatorSpeechStatus: (
+    tenantId: string,
+    venueId: string,
+    announcementId: string,
+    version: number,
+    targetLanguage: string,
+  ) =>
+    apiFetch<SpeechStatusResponse>(
+      `/api/v1/operator/tenants/${encodeURIComponent(tenantId)}/venues/${encodeURIComponent(venueId)}/announcements/${encodeURIComponent(announcementId)}/versions/${version}/speech/${encodeURIComponent(targetLanguage)}`,
+    ),
+
+  getPublicAudioStatus: (publicVenueId: string, announcementId: string, lang = 'en') =>
+    apiFetch<SpeechStatusResponse>(
+      `/api/v1/public/venues/${encodeURIComponent(publicVenueId)}/announcements/${encodeURIComponent(announcementId)}/audio/status?lang=${encodeURIComponent(lang)}`,
+      { requireAuth: false },
+    ),
+
+  getPublicAudioUrl: (publicVenueId: string, announcementId: string, lang = 'en') =>
+    `${env.apiBaseUrl}/api/v1/public/venues/${encodeURIComponent(publicVenueId)}/announcements/${encodeURIComponent(announcementId)}/audio?lang=${encodeURIComponent(lang)}`,
+
+  // Tenant, Venue & Operator Administration (TENANT_ADMIN)
+  getAdminTenant: (tenantId: string) =>
+    apiFetch<TenantSummaryResponse>(`/api/v1/admin/tenants/${encodeURIComponent(tenantId)}`),
+
+  updateAdminTenant: (tenantId: string, payload: { name: string; status: string }) =>
+    apiFetch<TenantSummaryResponse>(`/api/v1/admin/tenants/${encodeURIComponent(tenantId)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }),
+
+  listAdminVenues: (tenantId: string) =>
+    apiFetch<VenueAdminResponse[]>(`/api/v1/admin/tenants/${encodeURIComponent(tenantId)}/venues`),
+
+  createAdminVenue: (
+    tenantId: string,
+    payload: {
+      venueId: string;
+      name: string;
+      domainType: string;
+      timezone: string;
+      defaultLanguage: string;
+      supportedLanguages: string[];
+      qrOrSlug: string;
+    },
+  ) =>
+    apiFetch<VenueAdminResponse>(`/api/v1/admin/tenants/${encodeURIComponent(tenantId)}/venues`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }),
+
+  updateAdminVenue: (
+    tenantId: string,
+    venueId: string,
+    payload: {
+      name: string;
+      domainType: string;
+      timezone: string;
+      defaultLanguage: string;
+      supportedLanguages: string[];
+      status: string;
+    },
+  ) =>
+    apiFetch<VenueAdminResponse>(
+      `/api/v1/admin/tenants/${encodeURIComponent(tenantId)}/venues/${encodeURIComponent(venueId)}`,
+      {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      },
+    ),
+
+  listAdminOperators: (tenantId: string) =>
+    apiFetch<OperatorAdminResponse[]>(`/api/v1/admin/tenants/${encodeURIComponent(tenantId)}/operators`),
+
+  upsertAdminOperator: (
+    tenantId: string,
+    payload: {
+      issuer: string;
+      subject: string;
+      roles: string[];
+      venueIds: string[];
+      status: string;
+    },
+  ) =>
+    apiFetch<OperatorAdminResponse>(`/api/v1/admin/tenants/${encodeURIComponent(tenantId)}/operators`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }),
 };

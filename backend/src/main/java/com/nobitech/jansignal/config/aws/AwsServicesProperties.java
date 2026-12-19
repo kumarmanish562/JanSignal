@@ -45,6 +45,9 @@ public class AwsServicesProperties {
     private final TranslateProperties translate = new TranslateProperties();
 
     @Valid
+    private final PollyProperties polly = new PollyProperties();
+
+    @Valid
     private final NetworkProperties network = new NetworkProperties();
 
     @PostConstruct
@@ -59,7 +62,8 @@ public class AwsServicesProperties {
         boolean anyServiceEnabled = s3.isEnabled()
                 || transcribe.isEnabled()
                 || bedrock.isEnabled()
-                || translate.isEnabled();
+                || translate.isEnabled()
+                || polly.isEnabled();
 
         if (!anyServiceEnabled) {
             return;
@@ -88,6 +92,9 @@ public class AwsServicesProperties {
         }
         if (translate.isEnabled()) {
             translate.validate();
+        }
+        if (polly.isEnabled()) {
+            polly.validate();
         }
     }
 
@@ -150,6 +157,10 @@ public class AwsServicesProperties {
 
     public TranslateProperties getTranslate() {
         return translate;
+    }
+
+    public PollyProperties getPolly() {
+        return polly;
     }
 
     public NetworkProperties getNetwork() {
@@ -490,6 +501,44 @@ public class AwsServicesProperties {
 
         public void setMaxConnections(int maxConnections) {
             this.maxConnections = maxConnections;
+        }
+    }
+
+    public static class PollyProperties {
+        private boolean enabled = false;
+        private String defaultEngine = "neural";
+        @Min(100)
+        @Max(3000)
+        private int maxCharacters = 1500;
+
+        public void validate() {
+            if (!"neural".equalsIgnoreCase(defaultEngine) && !"standard".equalsIgnoreCase(defaultEngine)) {
+                throw new IllegalStateException("jansignal.aws.polly.default-engine must be neural or standard.");
+            }
+        }
+
+        public boolean isEnabled() {
+            return enabled;
+        }
+
+        public void setEnabled(boolean enabled) {
+            this.enabled = enabled;
+        }
+
+        public String getDefaultEngine() {
+            return defaultEngine;
+        }
+
+        public void setDefaultEngine(String defaultEngine) {
+            this.defaultEngine = defaultEngine;
+        }
+
+        public int getMaxCharacters() {
+            return maxCharacters;
+        }
+
+        public void setMaxCharacters(int maxCharacters) {
+            this.maxCharacters = maxCharacters;
         }
     }
 }

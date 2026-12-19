@@ -58,4 +58,27 @@ public class OperatorMembershipRepository {
         }
         return new PagedResult<>(page.items(), page.lastEvaluatedKey());
     }
+
+    public PagedResult<OperatorMembershipItem> listByTenant(
+            String tenantId, int limit, Map<String, AttributeValue> exclusiveStartKey) {
+        int boundedLimit = Math.min(Math.max(limit, 1), 50);
+        String pk = "TENANT#" + DynamoDbKeyFactory.normalizeLowerId(tenantId, "tenantId", 36);
+        Page<OperatorMembershipItem> page = table.query(r -> r
+                .queryConditional(
+                        QueryConditional.sortBeginsWith(Key.builder().partitionValue(pk).sortValue("OP#").build()))
+                .limit(boundedLimit)
+                .exclusiveStartKey(exclusiveStartKey)
+                .consistentRead(true))
+                .stream()
+                .findFirst()
+                .orElse(null);
+        if (page == null) {
+            return new PagedResult<>(List.of(), null);
+        }
+        return new PagedResult<>(page.items(), page.lastEvaluatedKey());
+    }
+
+    public void save(OperatorMembershipItem item) {
+        table.putItem(item);
+    }
 }

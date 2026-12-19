@@ -12,6 +12,7 @@ import software.amazon.awssdk.http.nio.netty.NettyNioAsyncHttpClient;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.retries.StandardRetryStrategy;
 import software.amazon.awssdk.services.bedrockruntime.BedrockRuntimeClient;
+import software.amazon.awssdk.services.polly.PollyClient;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.transcribe.TranscribeClient;
 import software.amazon.awssdk.services.transcribestreaming.TranscribeStreamingAsyncClient;
@@ -92,6 +93,20 @@ public class AwsServiceClientsConfig {
             AwsCredentialsProvider credentialsProvider) {
         assertCloudEnvironment(properties, "TranslateClient");
         return TranslateClient.builder()
+                .region(Region.of(properties.getRegion()))
+                .credentialsProvider(credentialsProvider)
+                .httpClientBuilder(syncHttpClientBuilder(properties))
+                .overrideConfiguration(syncOverrideConfig(properties))
+                .build();
+    }
+
+    @Bean(destroyMethod = "close")
+    @ConditionalOnProperty(prefix = "jansignal.aws.polly", name = "enabled", havingValue = "true")
+    public PollyClient pollyClient(
+            AwsServicesProperties properties,
+            AwsCredentialsProvider credentialsProvider) {
+        assertCloudEnvironment(properties, "PollyClient");
+        return PollyClient.builder()
                 .region(Region.of(properties.getRegion()))
                 .credentialsProvider(credentialsProvider)
                 .httpClientBuilder(syncHttpClientBuilder(properties))
