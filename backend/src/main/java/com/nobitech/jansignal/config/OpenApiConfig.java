@@ -24,7 +24,7 @@ public class OpenApiConfig {
                         .description("Universal AI-powered public announcement and accessibility network. "
                                 + "Every Voice. Every Language. Every Person. "
                                 + "Protected operator endpoints require Authorization: Bearer <access-token> "
-                                + "(production Cognito JWT validation is scheduled for Phase 8)."))
+                                + "(production Cognito JWT validation is scheduled for Milestone 8)."))
                 .components(new Components()
                         .addSecuritySchemes(BEARER_SCHEME_NAME, new SecurityScheme()
                                 .type(SecurityScheme.Type.HTTP)

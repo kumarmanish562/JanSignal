@@ -1,4 +1,4 @@
-# Phase 12.3 — Secure AWS Credential Provider Integration and Java SDK Authentication Verification
+# Milestone 12.3 — Secure AWS Credential Provider Integration and Java SDK Authentication Verification
 
 **Status:** PASS  
 **Date:** 2026-12-18  

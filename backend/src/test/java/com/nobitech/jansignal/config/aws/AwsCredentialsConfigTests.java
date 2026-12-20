@@ -64,6 +64,15 @@ class AwsCredentialsConfigTests {
     }
 
     @Test
+    void demoEnvironmentUsesInstanceProfileCredentialsProvider() {
+        AwsServicesProperties props = new AwsServicesProperties();
+        props.setEnvironment(AwsServicesProperties.EnvironmentMode.DEMO);
+
+        AwsCredentialsProvider provider = AwsCredentialsConfig.createProvider(props);
+        assertInstanceOf(InstanceProfileCredentialsProvider.class, provider);
+    }
+
+    @Test
     void beanLifecycleCreatesProviderAndClosesSafely() {
         AwsServicesProperties props = new AwsServicesProperties();
         props.setEnvironment(AwsServicesProperties.EnvironmentMode.DEVELOPMENT);

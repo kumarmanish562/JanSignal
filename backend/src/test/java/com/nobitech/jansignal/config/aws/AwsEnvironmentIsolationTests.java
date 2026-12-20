@@ -141,4 +141,57 @@ class AwsEnvironmentIsolationTests {
                     assertThat(ctx).hasSingleBean(S3Client.class);
                 });
     }
+
+    @Test
+    void demoEnvironmentBindsCleanlyUsesInstanceProfileAndIsolatesResources() {
+        runner.withPropertyValues(
+                        "spring.profiles.active=demo",
+                        "jansignal.aws.environment=DEMO",
+                        "jansignal.aws.region=ap-south-1",
+                        "jansignal.dynamodb.enabled=true",
+                        "jansignal.dynamodb.mode=CLOUD",
+                        "jansignal.dynamodb.region=ap-south-1",
+                        "jansignal.dynamodb.table-name=jansignal-dev-core",
+                        "jansignal.aws.s3.enabled=true",
+                        "jansignal.aws.s3.audio-bucket=jansignal-dev-audio-714652266520",
+                        "jansignal.aws.transcribe.enabled=true",
+                        "jansignal.aws.transcribe.job-name-prefix=jansignal-dev-",
+                        "jansignal.aws.bedrock.enabled=true",
+                        "jansignal.aws.bedrock.inference-profile-id=apac.amazon.nova-lite-v1:0",
+                        "jansignal.aws.translate.enabled=true",
+                        "jansignal.aws.polly.enabled=false")
+                .run(ctx -> {
+                    assertThat(ctx).hasNotFailed();
+                    assertThat(ctx.getBean(AwsServicesProperties.class).getEnvironment())
+                            .isEqualTo(AwsServicesProperties.EnvironmentMode.DEMO);
+                    assertThat(ctx.getBean(AwsCredentialsProvider.class))
+                            .isInstanceOf(InstanceProfileCredentialsProvider.class);
+                    assertThat(ctx).hasSingleBean(DynamoDbClient.class);
+                    assertThat(ctx).hasSingleBean(S3Client.class);
+                });
+
+        runner.withPropertyValues(
+                        "spring.profiles.active=demo,production",
+                        "jansignal.aws.environment=DEMO")
+                .run(ctx -> assertThat(ctx).hasFailed());
+
+        runner.withPropertyValues(
+                        "spring.profiles.active=demo",
+                        "jansignal.aws.environment=DEMO",
+                        "jansignal.dynamodb.enabled=true",
+                        "jansignal.dynamodb.mode=CLOUD",
+                        "jansignal.dynamodb.region=ap-south-1",
+                        "jansignal.dynamodb.table-name=jansignal-prod-core")
+                .run(ctx -> assertThat(ctx).hasFailed());
+
+        runner.withPropertyValues(
+                        "spring.profiles.active=demo",
+                        "jansignal.aws.environment=DEMO",
+                        "jansignal.dynamodb.enabled=true",
+                        "jansignal.dynamodb.mode=LOCAL",
+                        "jansignal.dynamodb.region=ap-south-1",
+                        "jansignal.dynamodb.table-name=jansignal-local-core",
+                        "jansignal.dynamodb.endpoint=http://127.0.0.1:8000")
+                .run(ctx -> assertThat(ctx).hasFailed());
+    }
 }

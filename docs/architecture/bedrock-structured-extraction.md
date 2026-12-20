@@ -1,4 +1,4 @@
-# Phase 16 — Amazon Bedrock Nova Lite Structured Extraction and Deterministic Java Validation
+# Milestone 16 — Amazon Bedrock Nova Lite Structured Extraction and Deterministic Java Validation
 
 **Status:** CONDITIONAL PASS (Live Converse Executed & Parsed; `subjectIdentifier=12855` Verified; `location` Returned `null` — Prompt Tightened Post-Run)  
 **Date:** 2026-12-19  
@@ -6,7 +6,7 @@
 
 ---
 
-## 1. Live Bedrock Verification Results (Phase 16.1)
+## 1. Live Bedrock Verification Results (Milestone 16.1)
 
 - **Command:** `.\mvnw.cmd -o test "-Dtest=BedrockCloudExtractionIT" "-Dgroups=bedrock-cloud" "-Djansignal.bedrock.it.enabled=true"`
 - **Result:** `Tests run: 1, Failures: 1, Errors: 0, Skipped: 0` — **BUILD FAILURE** (1 assertion failure: `location` was `null`).

@@ -1,6 +1,6 @@
-# JanSignal — Phase 8: Authentication, Authorization & Real Cognito Verification
+# JanSignal — Milestone 8: Authentication, Authorization & Real Cognito Verification
 
-**Status:** Complete (subject to tracked Phase 9 engineering items)  
+**Status:** Complete (subject to tracked Milestone 9 engineering items)  
 **Team:** NobiTech  
 **Date:** 2026-12-18
 
@@ -44,7 +44,7 @@
 
 ---
 
-## 4. Tracked Limitations & Phase 9 Items
+## 4. Tracked Limitations & Milestone 9 Items
 - **Development Decisions:** MFA disabled for dev; single dev account holds `OPERATOR`, `VERIFIER`, `TENANT_ADMIN` (independent operator-verifier separation not yet demonstrated); non-root AWS IAM profile configuration pending.
 - **Membership Pagination:** `/api/v1/auth/memberships` is bounded to `MAX_MEMBERSHIP_PAGES = 4` (`limit = 50`).
-- **Phase 9 Engineering Items:** Authoritative `SUBJLOCK` discovery independent of GSI2 visibility, post-commit reconciliation failure recovery, concurrent reconciliation generation safeguards, conditional reconciliation persistence, cross-aggregate contradiction policy, verified fingerprint enforcement, temporal evidence validation, transaction cancellation classification, six-domain end-to-end verification, and production configuration review.
+- **Milestone 9 Engineering Items:** Authoritative `SUBJLOCK` discovery independent of GSI2 visibility, post-commit reconciliation failure recovery, concurrent reconciliation generation safeguards, conditional reconciliation persistence, cross-aggregate contradiction policy, verified fingerprint enforcement, temporal evidence validation, transaction cancellation classification, six-domain end-to-end verification, and production configuration review.

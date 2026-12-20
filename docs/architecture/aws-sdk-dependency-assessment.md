@@ -1,4 +1,4 @@
-# Phase 12.1 — AWS SDK Dependency and Compatibility Assessment
+# Milestone 12.1 — AWS SDK Dependency and Compatibility Assessment
 
 **Status:** PASS  
 **Date:** 2026-12-18  
@@ -40,7 +40,7 @@ No mixed AWS SDK versions or Jackson conflicts were observed.
 | `bedrockruntime` | **Add** | **Missing** | Required for Amazon Nova Lite (`apac.amazon.nova-lite-v1:0`) `Converse` / `InvokeModel` |
 | `translate` | **Add** | **Missing** | Required for `TranslateText` |
 | `netty-nio-client` | Transitive | Present (`runtime`) | Supplied transitively; declare explicitly only if `NettyNioAsyncHttpClient` builder is referenced in Java code |
-| `polly`, `cloudwatchlogs` | Defer | Missing | Deferred per Phase 11.2 scope |
+| `polly`, `cloudwatchlogs` | Defer | Missing | Deferred per Milestone 11.2 scope |
 
 ---
 
@@ -95,4 +95,4 @@ Retain `<aws.sdk.version>2.30.38</aws.sdk.version>` and `software.amazon.awssdk:
 		</dependency>
 ```
 
-*(No `pom.xml` modifications were made in Phase 12.1.)*
+*(No `pom.xml` modifications were made in Milestone 12.1.)*

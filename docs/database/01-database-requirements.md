@@ -1,6 +1,6 @@
 # JanSignal — Universal Database Requirements Analysis (Step 4.1)
 
-**Document Status:** Draft for Phase 4, Step 4.1  
+**Document Status:** Draft for Milestone 4, Step 4.1  
 **Project:** JanSignal (Team NobiTech — AWS Winter Hacks 2026)  
 **Target Database:** Amazon DynamoDB  
 **Guiding Principle:** *AI understands. Java validates. Humans verify. JanSignal delivers correct information to everyone.*
@@ -25,7 +25,7 @@ This document defines the **conceptual database requirements** for JanSignal pri
 
 ## 2. Existing Repository Findings
 
-Inspection of `M:\SpringBoot\Project\JanSignal` confirms the following completed foundation (Phases 1–3):
+Inspection of `M:\SpringBoot\Project\JanSignal` confirms the following completed foundation (Milestones 1–3):
 
 - **Build & Runtime:** Maven Wrapper (`mvnw`, `mvnw.cmd`), Java 21, Spring Boot `4.2.0`, Lombok.
 - **Architecture:** Feature-based modular monolith under `com.nobitech.jansignal`.
@@ -246,7 +246,7 @@ stateDiagram-v2
     PUBLISHED --> WITHDRAWN : Operator Withdraws
 ```
 
-### Unresolved Lifecycle Decisions (To Finalize in Later Phases)
+### Unresolved Lifecycle Decisions (To Finalize in Later Milestones)
 1. **Auto-publish on verify:** Should `VERIFIED` automatically transition to `PUBLISHED` in one step for MVP, or remain two distinct actions?
 2. **Scheduled future publication:** Will `effectiveFrom > now` be supported in Day 1, or only immediate publication?
 3. **Graceful withdrawal:** Should `WITHDRAWN` items remain briefly visible with a "Cancelled/Withdrawn" badge, or disappear immediately from `CurrentPublication`?
@@ -276,7 +276,7 @@ stateDiagram-v2
 
 ## 13. MVP Scope (4-Day Hackathon)
 
-| Phase | Scope |
+| Milestone | Scope |
 | :--- | :--- |
 | **Day 1 (Mandatory)** | `Tenant`, `Venue`, `DomainConfiguration`, `OperatorMembership`, `Announcement`, `AnnouncementVersion`, `CurrentPublication`, `IdempotencyRecord`, `AuditEvent` (core state transitions, optimistic locking, public feed). |
 | **Day 2 (AI & Translation)** | `ProcessingJob` (transcription/extraction/translation), `ReconciliationRecord` (AI conflict/update matching), `Translation` (multilingual feed). |

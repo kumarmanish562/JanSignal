@@ -58,7 +58,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Tag("dynamodb-local")
 @SpringBootTest
 @ActiveProfiles("local")
-class Phase5FinalVerificationIT {
+class VerificationFinalIT {
 
     @Autowired
     private DynamoDbEnhancedClient enhancedClient;

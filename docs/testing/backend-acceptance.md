@@ -1,4 +1,4 @@
-# JanSignal — Phase 9 Backend Acceptance Report
+# JanSignal — Milestone 9 Backend Acceptance Report
 
 **Team:** NobiTech  
 **Date:** 2026-12-18  
@@ -15,7 +15,7 @@
 
 ---
 
-## 2. Phase 9 Capabilities Verified
+## 2. Milestone 9 Capabilities Verified
 - **9.1 Authoritative Candidate Discovery:** `CandidateDiscoveryService` uses `SubjectLockRepository.findLock` (strongly consistent) independently of `GSI2`.
 - **9.2 Transactional Concurrency:** `TransactionalConcurrencyIT` (3/3) verifies concurrent draft edits, concurrent correction creation, and competing subject ownership.
 - **9.3 / 9.4 Durable Outbox & Worker Leasing:** Atomic `ReconciliationWorkItem` creation in `AnnouncementTransactionRepository.verifyVersion`, `ReconciliationWorkRecoveryService`, sparse `GSI1` (`RECONWORK#DUE`) discovery, `@Scheduled` `ReconciliationWorkScheduler`, `tryClaimWork` + `updateWithClaim` fencing, `RetryBackoffPolicy`, and `FAILED_TERMINAL` exhaustion.
@@ -30,5 +30,5 @@
 - **B. Core Backend Automated Regression Readiness:** CONDITIONAL PASS (`34/35` `*IT` due to `DynamoDbLocalConnectivityIT` `describeTable` timeout in full suite)
 - **C. Core Backend Security Readiness:** PASS (subject to production ingress rate limiting & MFA enablement)
 - **D. Durable Processing Readiness:** PASS
-- **E. AWS AI Integration Readiness:** READY (Phase 10+)
+- **E. AWS AI Integration Readiness:** READY (Milestone 10+)
 - **F. Full Production Deployment Readiness:** PENDING (AWS S3, Transcribe, Bedrock, Translate, Frontend, CloudWatch, IAM)

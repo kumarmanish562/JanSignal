@@ -1,4 +1,4 @@
-# JanSignal 2.0 — Phase 28 Release Readiness Report
+# JanSignal 2.0 — Milestone 28 Release Readiness Report
 
 ## 1. Completed & Verified Functionality
 
@@ -10,7 +10,7 @@
   - `BedrockExtractionService` enforces `MAX_INPUT_LENGTH = 2000`, prompt-injection delimiters (`<untrusted_announcement_data>`), and server-side transcript lookup via `TranscriptionService.getCompletedTranscriptForTenant` when `transcriptionId` is supplied.
   - `SpeechSynthesisService.loadPublicAudioBytes` catches `NoSuchKeyException` and 404 `S3Exception` (e.g., after S3 lifecycle expiration) and returns HTTP 404 `ResourceNotFoundException` without regenerating audio from anonymous requests. `jansignal.aws.polly.enabled` remains `false` by default.
 - **SSE Reliability**: `PublicFeedSseBroker.subscribe` enforces `MAX_GLOBAL_CONNECTIONS` (500) atomically via CAS loop and `MAX_CONNECTIONS_PER_VENUE` (100) under per-venue synchronization; `PublicFeedChangeEvent` is emitted after DynamoDB transactions commit.
-- **Monitoring & CloudWatch Preparation**: Low-cardinality Micrometer metrics (`jansignal.sse.connections.active`, `jansignal.publication.events`, `jansignal.analytics.requests`), `/actuator/health` with `show-details=never`, CloudWatch Agent config (`infrastructure/cloudwatch/amazon-cloudwatch-agent.json`), and Phase 29 deployment templates (`application-demo.properties`, `infrastructure/deployment/*`).
+- **Monitoring & CloudWatch Preparation**: Low-cardinality Micrometer metrics (`jansignal.sse.connections.active`, `jansignal.publication.events`, `jansignal.analytics.requests`), `/actuator/health` with `show-details=never`, CloudWatch Agent config (`infrastructure/cloudwatch/amazon-cloudwatch-agent.json`), and Milestone 29 deployment templates (`application-demo.properties`, `infrastructure/deployment/*`).
 
 ## 2. Automated Test & Audit Results
 
@@ -18,7 +18,7 @@
 - **Frontend Build & Vitest**: `tsc -b && vite build` succeeded; `vitest run` passed `11` test files (`16` tests, `0` errors).
 - **Frontend Dependency Audit**: `npm audit --omit=dev` reported `0` production runtime vulnerabilities; `npm audit` reported `3` dev-only vulnerabilities (`1` moderate, `2` critical in `vitest` / `@vitest/mocker` / `tinypool`).
 - **Backend Dependency Audit**: No offline OWASP NVD database is configured for Maven in this environment; full CVE scan of `backend/pom.xml` transitive dependencies was not executed.
-- **DynamoDB Local Integration Tests**: Not executed during Phase 28 because the Docker Desktop daemon (`dockerDesktopLinuxEngine`) was not running.
+- **DynamoDB Local Integration Tests**: Not executed during Milestone 28 because the Docker Desktop daemon (`dockerDesktopLinuxEngine`) was not running.
 
 ## 3. Findings Classification
 
@@ -27,7 +27,7 @@
 
 ### P1 — Important Limitations
 1. **Single-instance in-memory concurrency controls**: `PublicFeedSseBroker` connection limits and `AnnouncementTranslationService` / `SpeechSynthesisService` in-flight coalescing locks are per-JVM (single-instance). Horizontal scaling requires Redis or DynamoDB distributed locking.
-2. **DynamoDB Local ITs not re-run in Phase 28**: Docker Desktop daemon was offline, so `ReconciliationAndSupersessionApiIT` and `CrossAggregateReconciliationIT` were not executed in this phase.
+2. **DynamoDB Local ITs not re-run in Milestone 28**: Docker Desktop daemon was offline, so `ReconciliationAndSupersessionApiIT` and `CrossAggregateReconciliationIT` were not executed in this milestone.
 3. **Maven CVE audit unverified**: Offline environment lacked an OWASP Dependency-Check NVD feed.
 4. **S3/Polly & Transcribe live cloud tests not re-run**: Avoided billable cloud writes during freeze.
 
@@ -36,7 +36,7 @@
 2. Automated CI/CD pipeline with OWASP Dependency-Check and Trivy container scanning.
 3. Formal penetration testing, WCAG 2.1 AA accessibility certification, and production WAF rules.
 
-## 4. Deployment Prerequisites & AWS Permissions (Phase 29)
+## 4. Deployment Prerequisites & AWS Permissions (Milestone 29)
 
 - **EC2 Instance Role**: DynamoDB (`jansignal-dev-core`), S3 (`jansignal-dev-audio-714652266520`, prefix `audio/*`), Transcribe (`jansignal-dev-*`), Bedrock (`apac.amazon.nova-lite-v1:0`), Translate (`TranslateText`), and CloudWatch Logs (`/jansignal/dev/backend`).
 - **Cognito**: Update App Client callback/logout URLs to match the Amplify HTTPS domain (`amplify.env.example`).

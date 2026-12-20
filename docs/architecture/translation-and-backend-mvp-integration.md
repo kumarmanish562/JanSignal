@@ -1,6 +1,6 @@
-# Phase 17 — Amazon Translate, Intelligent Reconciliation and Backend MVP Integration
+# Milestone 17 — Amazon Translate, Intelligent Reconciliation and Backend MVP Integration
 
-**Status:** PASS (Backend MVP Complete; Ready for Phase 18 React Frontend)  
+**Status:** PASS (Backend MVP Complete; Ready for Milestone 18 React Frontend)  
 **Date:** 2026-12-19  
 **Region:** `ap-south-1` | **Languages:** `en`, `hi`  
 
@@ -34,4 +34,4 @@
 
 ## 4. Frontend API Reference
 
-- See [frontend-api-integration-reference.md](../api/frontend-api-integration-reference.md) for Phase 18 React integration.
+- See [frontend-api-integration-reference.md](../api/frontend-api-integration-reference.md) for Milestone 18 React integration.

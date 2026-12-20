@@ -1,4 +1,4 @@
-# Phase 12.7 — AWS Configuration Integration Testing, Resilience Verification and Regression Recovery
+# Milestone 12.7 — AWS Configuration Integration Testing, Resilience Verification and Regression Recovery
 
 **Status:** CONDITIONAL PASS  
 **Date:** 2026-12-18  

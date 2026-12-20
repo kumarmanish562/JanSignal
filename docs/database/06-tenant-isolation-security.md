@@ -1,6 +1,6 @@
 # JanSignal — Universal Authorization, Multi-Tenant Data Isolation & Security Architecture (Step 4.6)
 
-**Document Status:** Draft for Phase 4, Step 4.6  
+**Document Status:** Draft for Milestone 4, Step 4.6  
 **Project:** JanSignal (Team NobiTech — AWS Winter Hacks 2026)  
 **Target Table:** `jansignal-{env}-core`  
 **Guiding Principle:** *AI understands. Java validates. Humans verify. JanSignal delivers correct information to everyone.*
@@ -205,7 +205,7 @@ To prevent TOCTOU races where an operator's membership is revoked mid-request:
 
 ## 24. Security Test Strategy
 
-Planned tests (to be implemented in later phases):
+Planned tests (to be implemented in later milestones):
 - Missing/invalid/expired/wrong-issuer JWT → `401`.
 - Valid JWT without `OperatorMembership` or wrong venue/role → `403`.
 - Revoked membership mid-publish → `403`/`409`.

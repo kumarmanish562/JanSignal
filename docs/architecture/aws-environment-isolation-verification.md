@@ -1,4 +1,4 @@
-# Phase 12.5 — AWS Environment Isolation Verification, Configuration Safety and Security Hardening
+# Milestone 12.5 — AWS Environment Isolation Verification, Configuration Safety and Security Hardening
 
 **Status:** PASS  
 **Date:** 2026-12-18  

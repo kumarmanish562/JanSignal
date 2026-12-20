@@ -1,4 +1,4 @@
-# Phase 14 — Private Amazon S3 and Secure Audio Upload API
+# Milestone 14 — Private Amazon S3 and Secure Audio Upload API
 
 **Status:** PASS (Cloud Bucket Provisioned, Live Upload Verified & Durable DynamoDB Persistence Added)  
 **Date:** 2026-12-19  
@@ -6,7 +6,7 @@
 
 ---
 
-## 1. Live S3 Verification (Phase 14.2)
+## 1. Live S3 Verification (Milestone 14.2)
 
 - **CLI Verification:** `aws s3api get-bucket-location --bucket jansignal-dev-audio-714652266520 --profile jansignal-dev --region ap-south-1` -> `{"LocationConstraint": "ap-south-1"}`.
 - **Java SDK Upload & Read Verification:**
@@ -29,4 +29,4 @@
 - **Auth:** Cognito RS256 Bearer JWT + `VenueAuthorizationService.authorizeVenueAccess(...)`
 - **Validation:** WAV, MP3, FLAC, M4A; non-empty; `<= 10 MB`; safe filename; MIME + magic-byte signature validation.
 - **Response (`201 Created`):** `{uploadId, venueId, audioFormat, contentType, fileSizeBytes, status, createdAt}` (bucket name and raw S3 object key remain server-side).
-- **Transcribe Readiness:** `AudioUploadService.findByUploadIdForTenant(tenantId, venueId, uploadId)` resolves durable `AudioUploadRecord` for Phase 15 batch transcription.
+- **Transcribe Readiness:** `AudioUploadService.findByUploadIdForTenant(tenantId, venueId, uploadId)` resolves durable `AudioUploadRecord` for Milestone 15 batch transcription.

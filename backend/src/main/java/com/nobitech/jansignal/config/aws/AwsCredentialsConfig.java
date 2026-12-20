@@ -27,26 +27,25 @@ public class AwsCredentialsConfig {
 
     static AwsCredentialsProvider createProvider(AwsServicesProperties properties) {
         AwsServicesProperties.EnvironmentMode env = properties.getEnvironment();
-        if (env == AwsServicesProperties.EnvironmentMode.LOCAL) {
-            return StaticCredentialsProvider.create(
+        return switch (env) {
+            case LOCAL -> StaticCredentialsProvider.create(
                     AwsBasicCredentials.create("jansignallocalkey", "jansignallocalsecret"));
-        }
-        if (env == AwsServicesProperties.EnvironmentMode.DEVELOPMENT) {
-            String profile = properties.getProfile();
-            if (profile == null || profile.isBlank()) {
-                throw new IllegalStateException(
-                        "jansignal.aws.profile must be explicitly configured in DEVELOPMENT mode.");
+            case DEVELOPMENT -> {
+                String profile = properties.getProfile();
+                if (profile == null || profile.isBlank()) {
+                    throw new IllegalStateException(
+                            "jansignal.aws.profile must be explicitly configured in DEVELOPMENT mode.");
+                }
+                if (DISALLOWED_DEV_PROFILES.contains(profile.trim().toLowerCase())) {
+                    throw new IllegalStateException(
+                            "jansignal.aws.profile must not use 'default' or 'personal' in DEVELOPMENT mode.");
+                }
+                yield ProfileCredentialsProvider.builder()
+                        .profileName(profile.trim())
+                        .build();
             }
-            if (DISALLOWED_DEV_PROFILES.contains(profile.trim().toLowerCase())) {
-                throw new IllegalStateException(
-                        "jansignal.aws.profile must not use 'default' or 'personal' in DEVELOPMENT mode.");
-            }
-            return ProfileCredentialsProvider.builder()
-                    .profileName(profile.trim())
-                    .build();
-        }
-        // PRODUCTION: explicit EC2 runtime role credentials (no dev profile, no static keys)
-        return InstanceProfileCredentialsProvider.builder().build();
+            case DEMO, PRODUCTION -> InstanceProfileCredentialsProvider.builder().build();
+        };
     }
 
     @PreDestroy

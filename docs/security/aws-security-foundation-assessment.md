@@ -1,4 +1,4 @@
-# JanSignal — Phase 11.1: AWS Account, IAM & Cloud Security Foundation Assessment
+# JanSignal — Milestone 11.1: AWS Account, IAM & Cloud Security Foundation Assessment
 
 **Date:** 2026-12-18  
 **Region:** `ap-south-1` (Mumbai)  
@@ -21,7 +21,7 @@
 
 ## 3. AWS Service & Regional Compatibility (`ap-south-1`)
 - **Core:** S3, DynamoDB, Cognito, EC2, CloudWatch — available in `ap-south-1`.
-- **AI / Speech:** Amazon Transcribe (Batch & Streaming: `en-IN`, `hi-IN`, PCM/FLAC/OGG-Opus), Amazon Bedrock Runtime (structured JSON output; model access must be enabled in console), Amazon Translate (`en`, `hi`, `bn`, `mr`, `ta`), Amazon Polly — verify specific Bedrock model IDs in `ap-south-1` before Phase 11.4.
+- **AI / Speech:** Amazon Transcribe (Batch & Streaming: `en-IN`, `hi-IN`, PCM/FLAC/OGG-Opus), Amazon Bedrock Runtime (structured JSON output; model access must be enabled in console), Amazon Translate (`en`, `hi`, `bn`, `mr`, `ta`), Amazon Polly — verify specific Bedrock model IDs in `ap-south-1` before Milestone 11.4.
 
 ## 4. Proposed Least-Privilege IAM Architecture
 - **Development Identity:** Non-root temporary credentials (`jansignal-dev` via IAM Identity Center or `sts:AssumeRole`), never root.
@@ -34,5 +34,5 @@
 - **Resource Tags:** `Project=JanSignal`, `Team=NobiTech`, `Environment=dev`, `ManagedBy=JanSignal`.
 
 ## 5. Status & Next Step
-- **Phase 11.1 Verdict:** **PASS** — Non-root SSO development identity verified, root security confirmed, `ap-south-1` service compatibility and least-privilege IAM architecture documented.
-- **Next Step:** **Phase 11.2 — Apply Least-Privilege Inline Policy to `JanSignalDeveloperAccess`**.
+- **Milestone 11.1 Verdict:** **PASS** — Non-root SSO development identity verified, root security confirmed, `ap-south-1` service compatibility and least-privilege IAM architecture documented.
+- **Next Step:** **Milestone 11.2 — Apply Least-Privilege Inline Policy to `JanSignalDeveloperAccess`**.

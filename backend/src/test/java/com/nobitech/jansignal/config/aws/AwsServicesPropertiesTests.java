@@ -112,4 +112,40 @@ class AwsServicesPropertiesTests {
         props2.getNetwork().setMaxAttempts(6);
         assertThrows(IllegalStateException.class, props2::validate);
     }
+
+    @Test
+    void demoEnvironmentAcceptsDevelopmentResourcesAndRejectsProfileOrProdLocalResources() {
+        AwsServicesProperties validDemo = new AwsServicesProperties();
+        validDemo.setEnvironment(AwsServicesProperties.EnvironmentMode.DEMO);
+        validDemo.setRegion("ap-south-1");
+        validDemo.getS3().setEnabled(true);
+        validDemo.getS3().setAudioBucket("jansignal-dev-audio-714652266520");
+        validDemo.getTranscribe().setEnabled(true);
+        validDemo.getTranscribe().setJobNamePrefix("jansignal-dev-");
+        validDemo.getBedrock().setEnabled(true);
+        validDemo.getBedrock().setInferenceProfileId("apac.amazon.nova-lite-v1:0");
+        validDemo.getTranslate().setEnabled(true);
+        validDemo.getTranslate().setDefaultSourceLanguage("en");
+        validDemo.getTranslate().setSupportedTargetLanguages(List.of("en", "hi"));
+        assertDoesNotThrow(validDemo::validate);
+
+        AwsServicesProperties withProfile = new AwsServicesProperties();
+        withProfile.setEnvironment(AwsServicesProperties.EnvironmentMode.DEMO);
+        withProfile.setProfile("jansignal-dev");
+        assertThrows(IllegalStateException.class, withProfile::validate);
+
+        AwsServicesProperties prodBucket = new AwsServicesProperties();
+        prodBucket.setEnvironment(AwsServicesProperties.EnvironmentMode.DEMO);
+        prodBucket.setRegion("ap-south-1");
+        prodBucket.getS3().setEnabled(true);
+        prodBucket.getS3().setAudioBucket("jansignal-prod-audio-714652266520");
+        assertThrows(IllegalStateException.class, prodBucket::validate);
+
+        AwsServicesProperties localBucket = new AwsServicesProperties();
+        localBucket.setEnvironment(AwsServicesProperties.EnvironmentMode.DEMO);
+        localBucket.setRegion("ap-south-1");
+        localBucket.getS3().setEnabled(true);
+        localBucket.getS3().setAudioBucket("jansignal-local-audio");
+        assertThrows(IllegalStateException.class, localBucket::validate);
+    }
 }

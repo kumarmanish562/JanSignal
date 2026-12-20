@@ -1,4 +1,4 @@
-# Phase 11.2 — Secure AWS Development Identity and Least-Privilege Access Configuration
+# Milestone 11.2 — Secure AWS Development Identity and Least-Privilege Access Configuration
 
 **Status:** PASS (Finalized 2026-12-18)  
 **Region:** `ap-south-1`  

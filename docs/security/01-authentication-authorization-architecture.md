@@ -1,4 +1,4 @@
-# JanSignal — Authentication and Authorization Architecture (Phase 8, Step 8.1)
+# JanSignal — Authentication and Authorization Architecture (Milestone 8, Step 8.1)
 
 ## 1. Security Objectives
 - Delegate operator identity, password management, MFA, and JWT issuance to **Amazon Cognito User Pools**.
@@ -82,7 +82,7 @@
 - Tests: Mocked `Jwt` MVC tests + cryptographic signed-JWT `JwtDecoder` unit tests + real Cognito token integration in Step 8.9.
 
 ## 14. Outstanding Tracked Security & Reconciliation Safeguards
-- Direct `SUBJLOCK` discovery independent of `GSI2`, post-commit reconciliation failure recovery, guarded conflict creation against stale authority, concurrent conflict generation, six-domain end-to-end reconciliation, and exact candidate fingerprint approval binding remain tracked for Phase 9 hardening.
+- Direct `SUBJLOCK` discovery independent of `GSI2`, post-commit reconciliation failure recovery, guarded conflict creation against stale authority, concurrent conflict generation, six-domain end-to-end reconciliation, and exact candidate fingerprint approval binding remain tracked for Milestone 9 hardening.
 
 ## 15. Official References
 - AWS Cognito User Pools & Access Token Claims (`token_use`, `client_id`, JWKS)

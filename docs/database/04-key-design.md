@@ -1,6 +1,6 @@
 # JanSignal — Universal DynamoDB Partition Key & Sort Key Design (Step 4.4)
 
-**Document Status:** Draft for Phase 4, Step 4.4  
+**Document Status:** Draft for Milestone 4, Step 4.4  
 **Project:** JanSignal (Team NobiTech — AWS Winter Hacks 2026)  
 **Target Table:** `jansignal-{env}-core` (Single-Table Architecture)  
 **Guiding Principle:** *AI understands. Java validates. Humans verify. JanSignal delivers correct information to everyone.*

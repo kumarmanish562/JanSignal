@@ -1,4 +1,4 @@
-# Phase 13.1 — Existing DynamoDB Schema, Data Model and Access-Pattern Assessment
+# Milestone 13.1 — Existing DynamoDB Schema, Data Model and Access-Pattern Assessment
 
 **Status:** PASS (Read-Only Assessment)  
 **Date:** 2026-12-19  
@@ -55,4 +55,4 @@ flowchart TB
 
 - **Table Name:** `jansignal-dev-core`
 - **Keys & GSIs:** Identical to `jansignal-local-core` (`PK`/`SK`, `GSI1`, `GSI2` with exact `INCLUDE` projections).
-- **Billing, Encryption, Backups, Tags, TTL:** To be finalized in Phase 13.2 (`PAY_PER_REQUEST` recommended for dev; AWS-owned/managed KMS encryption; PITR optional for dev).
+- **Billing, Encryption, Backups, Tags, TTL:** To be finalized in Milestone 13.2 (`PAY_PER_REQUEST` recommended for dev; AWS-owned/managed KMS encryption; PITR optional for dev).

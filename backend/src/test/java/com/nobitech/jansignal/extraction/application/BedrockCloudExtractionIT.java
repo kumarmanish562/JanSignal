@@ -37,7 +37,7 @@ class BedrockCloudExtractionIT {
     @Autowired private AwsServicesProperties awsProperties;
 
     @Test
-    void extractsTrain12855AndPlatform2FromPhase15Transcript() {
+    void extractsTrain12855AndPlatform2FromTranscribeOutput() {
         VenueAuthorizationService mockAuth = mock(VenueAuthorizationService.class);
         BedrockExtractionService service = new BedrockExtractionService(
                 bedrockClient, awsProperties, mockAuth, (TranscriptionService) null);

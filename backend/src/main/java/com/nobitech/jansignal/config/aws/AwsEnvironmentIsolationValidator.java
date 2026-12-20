@@ -13,7 +13,7 @@ import java.util.Set;
 @Configuration
 public class AwsEnvironmentIsolationValidator {
 
-    private static final Set<String> ENV_PROFILES = Set.of("local", "development", "production");
+    private static final Set<String> ENV_PROFILES = Set.of("local", "development", "demo", "production");
 
     private final Environment springEnvironment;
     private final AwsServicesProperties awsProperties;
@@ -58,6 +58,19 @@ public class AwsEnvironmentIsolationValidator {
                 && dbMode == DynamoDbProperties.ConnectionMode.LOCAL) {
             throw new IllegalStateException(
                     "DynamoDB LOCAL mode is not permitted when jansignal.aws.environment is " + awsEnv + ".");
+        }
+        String tableName = dynamo.getTableName() == null ? "" : dynamo.getTableName().toLowerCase();
+        if (awsEnv == AwsServicesProperties.EnvironmentMode.DEMO
+                && (tableName.contains("jansignal-prod") || tableName.contains("jansignal-local"))) {
+            throw new IllegalStateException(
+                    "jansignal.dynamodb.table-name must not reference production or local tables in DEMO mode: "
+                            + dynamo.getTableName());
+        }
+        if (awsEnv == AwsServicesProperties.EnvironmentMode.PRODUCTION
+                && (tableName.contains("jansignal-dev") || tableName.contains("jansignal-local"))) {
+            throw new IllegalStateException(
+                    "jansignal.dynamodb.table-name must not reference development or local tables in PRODUCTION mode: "
+                            + dynamo.getTableName());
         }
     }
 }

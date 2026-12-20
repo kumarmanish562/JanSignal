@@ -1,4 +1,4 @@
-# Phase 12.6 — AWS Network Resilience, Timeouts, Retry Strategies and Exception Handling
+# Milestone 12.6 — AWS Network Resilience, Timeouts, Retry Strategies and Exception Handling
 
 **Status:** PASS  
 **Date:** 2026-12-18  

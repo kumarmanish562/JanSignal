@@ -22,6 +22,7 @@ public class AwsServicesProperties {
     public enum EnvironmentMode {
         LOCAL,
         DEVELOPMENT,
+        DEMO,
         PRODUCTION
     }
 
@@ -54,9 +55,10 @@ public class AwsServicesProperties {
     public void validate() {
         network.validate();
 
-        if (environment == EnvironmentMode.PRODUCTION && profile != null && !profile.isBlank()) {
+        if ((environment == EnvironmentMode.PRODUCTION || environment == EnvironmentMode.DEMO)
+                && profile != null && !profile.isBlank()) {
             throw new IllegalStateException(
-                    "jansignal.aws.profile must not be configured in PRODUCTION mode.");
+                    "jansignal.aws.profile must not be configured in " + environment + " mode.");
         }
 
         boolean anyServiceEnabled = s3.isEnabled()
@@ -108,10 +110,11 @@ public class AwsServicesProperties {
             throw new IllegalStateException(
                     propertyName + " must not reference development or local resources in PRODUCTION mode: " + value);
         }
-        if (environment == EnvironmentMode.DEVELOPMENT
+        if ((environment == EnvironmentMode.DEVELOPMENT || environment == EnvironmentMode.DEMO)
                 && (lower.contains("jansignal-prod") || lower.contains("jansignal-local"))) {
             throw new IllegalStateException(
-                    propertyName + " must not reference production or local resources in DEVELOPMENT mode: " + value);
+                    propertyName + " must not reference production or local resources in "
+                            + environment + " mode: " + value);
         }
     }
 

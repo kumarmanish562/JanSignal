@@ -1,4 +1,4 @@
-# Phase 12.4 — Centralized AWS Service Client Configuration and Lifecycle Management
+# Milestone 12.4 — Centralized AWS Service Client Configuration and Lifecycle Management
 
 **Status:** PASS  
 **Date:** 2026-12-18  

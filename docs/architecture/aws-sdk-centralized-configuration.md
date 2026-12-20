@@ -1,4 +1,4 @@
-# Phase 12.2 — AWS SDK Dependency Implementation and Centralized AWS Configuration
+# Milestone 12.2 — AWS SDK Dependency Implementation and Centralized AWS Configuration
 
 **Status:** PASS  
 **Date:** 2026-12-18  

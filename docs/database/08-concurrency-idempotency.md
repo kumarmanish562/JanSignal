@@ -1,6 +1,6 @@
 # JanSignal — Concurrency Control, Idempotency & Conditional Expressions (Step 4.8)
 
-**Document Status:** Final Phase 4 Design Handoff (Step 4.8)  
+**Document Status:** Final Milestone 4 Design Handoff (Step 4.8)  
 **Target Table:** `jansignal-{env}-core`  
 **Verified Baseline:** 38 access patterns (`AP-001`–`AP-038`), 14 lifecycle transitions (`TR-01`–`TR-14`), 18 invariants (`VER-001`–`VER-018`), 26 planned test scenarios.
 

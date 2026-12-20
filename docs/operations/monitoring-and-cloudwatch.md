@@ -1,8 +1,8 @@
-# JanSignal 2.0 — Phase 27: Monitoring, Analytics & CloudWatch Preparation
+# JanSignal 2.0 — Milestone 27: Monitoring, Analytics & CloudWatch Preparation
 
 ## 1. Overview
 
-Phase 27 adds venue-scoped operational analytics, an immutable audit center, low-cardinality Micrometer metrics, and AWS CloudWatch deployment preparation without provisioning live AWS monitoring resources or incurring billable AI calls.
+Milestone 27 adds venue-scoped operational analytics, an immutable audit center, low-cardinality Micrometer metrics, and AWS CloudWatch deployment preparation without provisioning live AWS monitoring resources or incurring billable AI calls.
 
 ## 2. Backend Observability & Low-Cardinality Metrics
 

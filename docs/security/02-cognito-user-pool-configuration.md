@@ -1,4 +1,4 @@
-# JanSignal — Amazon Cognito User Pool Configuration (Phase 8, Step 8.2)
+# JanSignal — Amazon Cognito User Pool Configuration (Milestone 8, Step 8.2)
 
 > **Status:** Provisioned via AWS Console — **OIDC Discovery & JWKS Independently Verified**; **App Client ID** pending from AWS Console for Step 8.3.
 

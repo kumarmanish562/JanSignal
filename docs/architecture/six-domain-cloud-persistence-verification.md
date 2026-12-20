@@ -1,4 +1,4 @@
-# Phase 13.8 — Six-Domain Cloud Persistence, Repository Integration and Intelligent Reconciliation Verification
+# Milestone 13.8 — Six-Domain Cloud Persistence, Repository Integration and Intelligent Reconciliation Verification
 
 **Status:** CONDITIONAL PASS (6/6 Domains Executed Cloud Workflow; `finally` Cleanup Key-Validation Bug Fixed Post-Run)  
 **Date:** 2026-12-19  
@@ -6,7 +6,7 @@
 
 ---
 
-## 1. Authorized Execution Results (Phase 13.8.2)
+## 1. Authorized Execution Results (Milestone 13.8.2)
 
 - **Command:** `.\mvnw.cmd -o test "-Dtest=JanSignalCloudDomainPersistenceIT" "-Dgroups=dynamodb-cloud" "-Djansignal.cloud.it.enabled=true"`
 - **Result:** `Tests run: 6, Failures: 0, Errors: 6, Skipped: 0` — **BUILD FAILURE**

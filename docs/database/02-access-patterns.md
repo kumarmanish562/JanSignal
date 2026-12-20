@@ -1,6 +1,6 @@
 # JanSignal — Universal DynamoDB Access Pattern Design (Step 4.2)
 
-**Document Status:** Draft for Phase 4, Step 4.2  
+**Document Status:** Draft for Milestone 4, Step 4.2  
 **Project:** JanSignal (Team NobiTech — AWS Winter Hacks 2026)  
 **Target Database:** Amazon DynamoDB  
 **Guiding Principle:** *AI understands. Java validates. Humans verify. JanSignal delivers correct information to everyone.*

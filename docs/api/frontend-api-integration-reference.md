@@ -1,4 +1,4 @@
-# JanSignal — Frontend API Integration Reference (Phase 18 React)
+# JanSignal — Frontend API Integration Reference (Milestone 18 React)
 
 **Base URL (local):** `http://localhost:8080`  
 **Auth:** Amazon Cognito Managed Login (`Authorization Code + PKCE S256`) → send `Authorization: Bearer <access_token>` (do **not** send ID token) on all `/api/v1/auth/**` and `/api/v1/operator/**` endpoints.  
