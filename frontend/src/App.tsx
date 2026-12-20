@@ -15,6 +15,8 @@ import { PublicVenueFeedPage } from './pages/PublicVenueFeedPage';
 import { PublicAnnouncementDetailPage } from './pages/PublicAnnouncementDetailPage';
 import { AdminWorkspacePage } from './pages/AdminWorkspacePage';
 import { TranslationCenterPage } from './pages/TranslationCenterPage';
+import { AnalyticsPage } from './pages/AnalyticsPage';
+import { AuditCenterPage } from './pages/AuditCenterPage';
 import type { ReactNode } from 'react';
 
 const queryClient = new QueryClient({
@@ -64,6 +66,8 @@ export function App() {
               <Route path="reconciliation" element={<ReconciliationPage />} />
               <Route path="announcements" element={<AnnouncementHistoryPage />} />
               <Route path="translations" element={<TranslationCenterPage />} />
+              <Route path="analytics" element={<AnalyticsPage />} />
+              <Route path="audit" element={<AuditCenterPage />} />
               <Route path="venues" element={<VenueQrPage />} />
               <Route path="admin" element={<AdminWorkspacePage />} />
             </Route>

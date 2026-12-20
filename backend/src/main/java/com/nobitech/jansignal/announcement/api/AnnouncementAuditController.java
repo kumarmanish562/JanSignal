@@ -21,7 +21,7 @@ import java.util.List;
 
 @RestController
 @Validated
-@RequestMapping("/api/v1/operator/tenants/{tenantId}/venues/{venueId}/announcements/{announcementId}/audit")
+@RequestMapping("/api/v1/operator/tenants/{tenantId}/venues/{venueId}")
 @ConditionalOnProperty(prefix = "jansignal.dynamodb", name = "enabled", havingValue = "true")
 public class AnnouncementAuditController {
 
@@ -38,7 +38,7 @@ public class AnnouncementAuditController {
         this.actorResolver = actorResolver;
     }
 
-    @GetMapping
+    @GetMapping("/announcements/{announcementId}/audit")
     public ResponseEntity<List<AuditEventSummaryResponse>> listAnnouncementAudit(
             @PathVariable @NotBlank @Size(max = 36) String tenantId,
             @PathVariable @NotBlank @Size(max = 36) String venueId,
@@ -55,8 +55,25 @@ public class AnnouncementAuditController {
         return ResponseEntity.ok(events);
     }
 
+    @GetMapping("/audit")
+    public ResponseEntity<List<AuditEventSummaryResponse>> listVenueAudit(
+            @PathVariable @NotBlank @Size(max = 36) String tenantId,
+            @PathVariable @NotBlank @Size(max = 36) String venueId,
+            Authentication authentication) {
+        ActorIdentity actor = actorResolver.resolve(authentication);
+        authorizationService.authorizeVenueAccess(actor, tenantId, venueId);
+        List<AuditEventSummaryResponse> events = auditEventRepository
+                .listByVenue(tenantId, venueId, false, 50, null)
+                .items()
+                .stream()
+                .map(AuditEventSummaryResponse::from)
+                .toList();
+        return ResponseEntity.ok(events);
+    }
+
     public record AuditEventSummaryResponse(
             String eventId,
+            String announcementId,
             String eventType,
             String actorSubject,
             String actorRole,
@@ -66,6 +83,7 @@ public class AnnouncementAuditController {
         static AuditEventSummaryResponse from(AuditEventItem item) {
             return new AuditEventSummaryResponse(
                     item.getEventId(),
+                    item.getAnnouncementId(),
                     item.getAction(),
                     item.getActorId(),
                     item.getVersionNumber() == null ? "OPERATOR" : "v" + item.getVersionNumber(),

@@ -257,11 +257,43 @@ export interface ReconciliationComparisonResponse {
 
 export interface AuditEventSummaryResponse {
   eventId: string;
+  announcementId: string | null;
   eventType: string;
   actorSubject: string;
   actorRole: string;
   details: string | null;
   createdAt: string;
+}
+
+export interface VenueAnalyticsResponse {
+  tenantId: string;
+  venueId: string;
+  generatedAt: string;
+  boundedQueryLimit: number;
+  activePublicationsCount: number;
+  activePublicationsTruncated: boolean;
+  pendingVerificationCount: number;
+  pendingVerificationTruncated: boolean;
+  pendingConflictsCount: number;
+  pendingConflictsTruncated: boolean;
+  liveSseConnections: number;
+  activeByCategory: Record<string, number>;
+  activeByPriority: Record<string, number>;
+  conflictsByOutcome: Record<string, number>;
+  recentAuditActions: Record<string, number>;
+  recentPublications: Array<{
+    announcementId: string;
+    title: string;
+    category: string;
+    priority: string;
+    publishedVersionNumber: number;
+    publishedAt: string;
+  }>;
+  processMetrics: {
+    publicationsInProcess: number;
+    supersessionsInProcess: number;
+    withdrawalsInProcess: number;
+  };
 }
 
 export interface SpeechStatusResponse {

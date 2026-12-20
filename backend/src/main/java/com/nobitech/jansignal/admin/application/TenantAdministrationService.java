@@ -17,8 +17,11 @@ import com.nobitech.jansignal.venue.persistence.PublicVenueLookupItem;
 import com.nobitech.jansignal.venue.persistence.PublicVenueLookupRepository;
 import com.nobitech.jansignal.venue.persistence.TenantItem;
 import com.nobitech.jansignal.venue.persistence.TenantRepository;
+import com.nobitech.jansignal.venue.persistence.VenueAdministrationTransactionRepository;
 import com.nobitech.jansignal.venue.persistence.VenueItem;
 import com.nobitech.jansignal.venue.persistence.VenueRepository;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -44,16 +47,43 @@ public class TenantAdministrationService {
     private final VenueRepository venueRepository;
     private final PublicVenueLookupRepository publicVenueLookupRepository;
     private final OperatorMembershipRepository membershipRepository;
+    private final VenueAdministrationTransactionRepository adminTransactionRepository;
+
+    @Autowired
+    public TenantAdministrationService(
+            TenantRepository tenantRepository,
+            VenueRepository venueRepository,
+            PublicVenueLookupRepository publicVenueLookupRepository,
+            OperatorMembershipRepository membershipRepository,
+            ObjectProvider<VenueAdministrationTransactionRepository> adminTransactionRepositoryProvider) {
+        this(
+                tenantRepository,
+                venueRepository,
+                publicVenueLookupRepository,
+                membershipRepository,
+                adminTransactionRepositoryProvider.getIfAvailable());
+    }
 
     public TenantAdministrationService(
             TenantRepository tenantRepository,
             VenueRepository venueRepository,
             PublicVenueLookupRepository publicVenueLookupRepository,
             OperatorMembershipRepository membershipRepository) {
+        this(tenantRepository, venueRepository, publicVenueLookupRepository, membershipRepository,
+                (VenueAdministrationTransactionRepository) null);
+    }
+
+    public TenantAdministrationService(
+            TenantRepository tenantRepository,
+            VenueRepository venueRepository,
+            PublicVenueLookupRepository publicVenueLookupRepository,
+            OperatorMembershipRepository membershipRepository,
+            VenueAdministrationTransactionRepository adminTransactionRepository) {
         this.tenantRepository = tenantRepository;
         this.venueRepository = venueRepository;
         this.publicVenueLookupRepository = publicVenueLookupRepository;
         this.membershipRepository = membershipRepository;
+        this.adminTransactionRepository = adminTransactionRepository;
     }
 
     public TenantItem getTenant(ActorIdentity actor, String tenantId) {
@@ -82,8 +112,7 @@ public class TenantAdministrationService {
 
     public VenueItem createVenue(ActorIdentity actor, String tenantId, CreateVenueRequest request) {
         requireTenantAdmin(actor, tenantId);
-        tenantRepository.findById(tenantId)
-                .orElseThrow(() -> new ResourceNotFoundException("Tenant not found: " + tenantId));
+        requireActiveTenant(tenantId);
 
         String venueId = DynamoDbKeyFactory.normalizeLowerId(request.venueId(), "venueId", 36);
         String qrOrSlug = DynamoDbKeyFactory.normalizeLowerId(request.qrOrSlug(), "qrOrSlug", 64);
@@ -126,13 +155,18 @@ public class TenantAdministrationService {
         lookup.setStatus(STATUS_ACTIVE);
         lookup.setCreatedAt(now);
 
-        venueRepository.save(venue);
-        publicVenueLookupRepository.save(lookup);
+        if (adminTransactionRepository != null) {
+            adminTransactionRepository.createVenueWithLookup(venue, lookup);
+        } else {
+            venueRepository.save(venue);
+            publicVenueLookupRepository.save(lookup);
+        }
         return venue;
     }
 
     public VenueItem updateVenue(ActorIdentity actor, String tenantId, String venueId, UpdateVenueRequest request) {
         requireTenantAdmin(actor, tenantId);
+        requireActiveTenant(tenantId);
         VenueItem venue = venueRepository.findById(tenantId, venueId)
                 .orElseThrow(() -> new ResourceNotFoundException("Venue not found: " + venueId));
 
@@ -141,21 +175,31 @@ public class TenantAdministrationService {
         String defaultLang = LanguageRegistry.requireByCode(request.defaultLanguage()).code();
         List<String> supportedLanguages = normalizeSupportedLanguages(request.supportedLanguages(), defaultLang);
 
+        long expectedRevision = venue.getRevision() == null ? 0L : venue.getRevision();
         venue.setName(request.name().trim());
         venue.setDomainType(domainType.name());
         venue.setTimezone(request.timezone().trim());
         venue.setDefaultLanguage(defaultLang);
         venue.setSupportedLanguages(supportedLanguages);
         venue.setStatus(status);
-        venue.setRevision(venue.getRevision() == null ? 1L : venue.getRevision() + 1L);
+        venue.setRevision(expectedRevision + 1L);
         venue.setUpdatedAt(Instant.now());
-        venueRepository.save(venue);
 
+        PublicVenueLookupItem lookupToSave = null;
         if (venue.getQrOrSlug() != null && !venue.getQrOrSlug().isBlank()) {
-            publicVenueLookupRepository.findByQrOrSlug(venue.getQrOrSlug()).ifPresent(lookup -> {
-                lookup.setStatus(status);
-                publicVenueLookupRepository.save(lookup);
-            });
+            lookupToSave = publicVenueLookupRepository.findByQrOrSlug(venue.getQrOrSlug()).orElse(null);
+            if (lookupToSave != null) {
+                lookupToSave.setStatus(status);
+            }
+        }
+
+        if (adminTransactionRepository != null) {
+            adminTransactionRepository.updateVenueAndLookup(venue, expectedRevision, lookupToSave);
+        } else {
+            venueRepository.save(venue);
+            if (lookupToSave != null) {
+                publicVenueLookupRepository.save(lookupToSave);
+            }
         }
         return venue;
     }
@@ -167,6 +211,7 @@ public class TenantAdministrationService {
 
     public OperatorMembershipItem upsertOperator(ActorIdentity actor, String tenantId, UpsertOperatorRequest request) {
         requireTenantAdmin(actor, tenantId);
+        requireActiveTenant(tenantId);
         String issuer = DynamoDbKeyFactory.validateIssuer(request.issuer().trim());
         String subject = DynamoDbKeyFactory.validateId(request.subject().trim(), "subject", 128);
         String status = normalizeEnum(request.status(), OPERATOR_STATUSES, "operator status");
@@ -218,6 +263,14 @@ public class TenantAdministrationService {
         item.setUpdatedAt(now);
         membershipRepository.save(item);
         return item;
+    }
+
+    private void requireActiveTenant(String tenantId) {
+        TenantItem tenant = tenantRepository.findById(tenantId)
+                .orElseThrow(() -> new ResourceNotFoundException("Tenant not found: " + tenantId));
+        if (!STATUS_ACTIVE.equalsIgnoreCase(tenant.getStatus())) {
+            throw new BusinessConflictException("Tenant is not active: " + tenantId);
+        }
     }
 
     private void requireTenantAdmin(ActorIdentity actor, String tenantId) {

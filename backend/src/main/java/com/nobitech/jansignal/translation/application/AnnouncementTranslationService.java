@@ -22,6 +22,7 @@ import software.amazon.awssdk.services.translate.TranslateClient;
 
 import java.time.Instant;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 @ConditionalOnProperty(prefix = "jansignal.aws.translate", name = "enabled", havingValue = "true")
@@ -33,6 +34,7 @@ public class AnnouncementTranslationService {
     private final AnnouncementTranslationRepository translationRepository;
     private final AnnouncementApplicationService announcementService;
     private final VenueAuthorizationService authorizationService;
+    private final ConcurrentHashMap<String, Object> inFlightLocks = new ConcurrentHashMap<>();
 
     @Autowired
     public AnnouncementTranslationService(
@@ -73,60 +75,68 @@ public class AnnouncementTranslationService {
                 .orElseGet(() -> LanguageRegistry.requireByCode("en"));
 
         String fingerprint = version.contentFingerprint() == null ? "" : version.contentFingerprint();
-        Optional<AnnouncementTranslationRecord> existing =
-                translationRepository.findByVersionAndLanguage(tenantId, venueId, announcementId, versionNumber, target.code());
-        if (existing.isPresent()
-                && existing.get().status() == TranslationStatus.TRANSLATED
-                && fingerprint.equals(existing.get().sourceFingerprint())) {
-            return existing.get();
-        }
+        String lockKey = tenantId + "#" + venueId + "#" + announcementId + "#" + versionNumber + "#" + target.code();
+        Object lock = inFlightLocks.computeIfAbsent(lockKey, k -> new Object());
+        synchronized (lock) {
+            try {
+                Optional<AnnouncementTranslationRecord> existing =
+                        translationRepository.findByVersionAndLanguage(tenantId, venueId, announcementId, versionNumber, target.code());
+                if (existing.isPresent()
+                        && existing.get().status() == TranslationStatus.TRANSLATED
+                        && fingerprint.equals(existing.get().sourceFingerprint())) {
+                    return existing.get();
+                }
 
-        Instant now = Instant.now();
-        if (source.code().equals(target.code())) {
-            AnnouncementTranslationRecord identity = new AnnouncementTranslationRecord(
-                    tenantId, venueId, announcementId, versionNumber, source.code(), target.code(), fingerprint,
-                    version.content().title(), version.content().message(),
-                    version.content().requiredAction(), version.content().location(),
-                    TranslationStatus.TRANSLATED, null, now, now);
-            translationRepository.save(identity);
-            return identity;
-        }
+                Instant now = Instant.now();
+                if (source.code().equals(target.code())) {
+                    AnnouncementTranslationRecord identity = new AnnouncementTranslationRecord(
+                            tenantId, venueId, announcementId, versionNumber, source.code(), target.code(), fingerprint,
+                            version.content().title(), version.content().message(),
+                            version.content().requiredAction(), version.content().location(),
+                            TranslationStatus.TRANSLATED, null, now, now);
+                    translationRepository.save(identity);
+                    return identity;
+                }
 
-        if (!translationProvider.isAvailable() || !translationProvider.supports(source, target)) {
-            AnnouncementTranslationRecord unavailable = new AnnouncementTranslationRecord(
-                    tenantId, venueId, announcementId, versionNumber, source.code(), target.code(), fingerprint,
-                    null, null, null, null,
-                    TranslationStatus.UNAVAILABLE,
-                    "Amazon Translate does not support " + target.englishName() + " (" + target.code() + ").",
-                    now, now);
-            translationRepository.save(unavailable);
-            return unavailable;
-        }
+                if (!translationProvider.isAvailable() || !translationProvider.supports(source, target)) {
+                    AnnouncementTranslationRecord unavailable = new AnnouncementTranslationRecord(
+                            tenantId, venueId, announcementId, versionNumber, source.code(), target.code(), fingerprint,
+                            null, null, null, null,
+                            TranslationStatus.UNAVAILABLE,
+                            "Amazon Translate does not support " + target.englishName() + " (" + target.code() + ").",
+                            now, now);
+                    translationRepository.save(unavailable);
+                    return unavailable;
+                }
 
-        try {
-            String title = translateIfPresent(version.content().title(), source, target);
-            String message = translateIfPresent(version.content().message(), source, target);
-            String requiredAction = translateIfPresent(version.content().requiredAction(), source, target);
-            String location = translateIfPresent(version.content().location(), source, target);
+                try {
+                    String title = translateIfPresent(version.content().title(), source, target);
+                    String message = translateIfPresent(version.content().message(), source, target);
+                    String requiredAction = translateIfPresent(version.content().requiredAction(), source, target);
+                    String location = translateIfPresent(version.content().location(), source, target);
 
-            AnnouncementTranslationRecord translated = new AnnouncementTranslationRecord(
-                    tenantId, venueId, announcementId, versionNumber, source.code(), target.code(), fingerprint,
-                    title, message, requiredAction, location,
-                    TranslationStatus.TRANSLATED, null, now, now);
-            translationRepository.save(translated);
-            return translated;
-        } catch (SdkException ex) {
-            var sanitized = AwsExceptionClassifier.sanitize("Translate", "TranslateText", ex);
-            log.warn("Amazon Translate failed: code={} classification={} requestId={}",
-                    sanitized.errorCode(), sanitized.classification(), sanitized.requestId());
-            AnnouncementTranslationRecord unavailable = new AnnouncementTranslationRecord(
-                    tenantId, venueId, announcementId, versionNumber, source.code(), target.code(), fingerprint,
-                    null, null, null, null,
-                    TranslationStatus.UNAVAILABLE,
-                    "Translation temporarily unavailable (" + sanitized.errorCode() + ").",
-                    now, now);
-            translationRepository.save(unavailable);
-            return unavailable;
+                    AnnouncementTranslationRecord translated = new AnnouncementTranslationRecord(
+                            tenantId, venueId, announcementId, versionNumber, source.code(), target.code(), fingerprint,
+                            title, message, requiredAction, location,
+                            TranslationStatus.TRANSLATED, null, now, now);
+                    translationRepository.save(translated);
+                    return translated;
+                } catch (SdkException ex) {
+                    var sanitized = AwsExceptionClassifier.sanitize("Translate", "TranslateText", ex);
+                    log.warn("Amazon Translate failed: code={} classification={} requestId={}",
+                            sanitized.errorCode(), sanitized.classification(), sanitized.requestId());
+                    AnnouncementTranslationRecord unavailable = new AnnouncementTranslationRecord(
+                            tenantId, venueId, announcementId, versionNumber, source.code(), target.code(), fingerprint,
+                            null, null, null, null,
+                            TranslationStatus.UNAVAILABLE,
+                            "Translation temporarily unavailable (" + sanitized.errorCode() + ").",
+                            now, now);
+                    translationRepository.save(unavailable);
+                    return unavailable;
+                }
+            } finally {
+                inFlightLocks.remove(lockKey, lock);
+            }
         }
     }
 

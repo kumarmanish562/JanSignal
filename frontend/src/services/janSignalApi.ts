@@ -13,6 +13,7 @@ import type {
   OperatorMembershipSummary,
   PageResponse,
   SpeechStatusResponse,
+  VenueAnalyticsResponse,
   PublicAnnouncementResponse,
   PublicVenueResponse,
   ReconciliationResponse,
@@ -262,6 +263,16 @@ export const janSignalApi = {
   getAnnouncementAudit: (tenantId: string, venueId: string, announcementId: string) =>
     apiFetch<AuditEventSummaryResponse[]>(
       `/api/v1/operator/tenants/${encodeURIComponent(tenantId)}/venues/${encodeURIComponent(venueId)}/announcements/${encodeURIComponent(announcementId)}/audit`,
+    ),
+
+  listVenueAudit: (tenantId: string, venueId: string) =>
+    apiFetch<AuditEventSummaryResponse[]>(
+      `/api/v1/operator/tenants/${encodeURIComponent(tenantId)}/venues/${encodeURIComponent(venueId)}/audit`,
+    ),
+
+  getVenueAnalytics: (tenantId: string, venueId: string) =>
+    apiFetch<VenueAnalyticsResponse>(
+      `/api/v1/operator/tenants/${encodeURIComponent(tenantId)}/venues/${encodeURIComponent(venueId)}/analytics`,
     ),
 
   getTranslation: (

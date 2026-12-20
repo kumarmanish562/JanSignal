@@ -33,18 +33,25 @@ public class PublicFeedSseBroker {
     private final AtomicInteger totalConnections = new AtomicInteger(0);
 
     public SseEmitter subscribe(String tenantId, String venueId) {
-        if (totalConnections.get() >= MAX_GLOBAL_CONNECTIONS) {
-            throw new IllegalStateException("Maximum global SSE connections reached.");
+        while (true) {
+            int current = totalConnections.get();
+            if (current >= MAX_GLOBAL_CONNECTIONS) {
+                throw new IllegalStateException("Maximum global SSE connections reached.");
+            }
+            if (totalConnections.compareAndSet(current, current + 1)) {
+                break;
+            }
         }
         String key = venueKey(tenantId, venueId);
         CopyOnWriteArrayList<SseEmitter> list = venueEmitters.computeIfAbsent(key, k -> new CopyOnWriteArrayList<>());
-        if (list.size() >= MAX_CONNECTIONS_PER_VENUE) {
-            throw new IllegalStateException("Maximum SSE connections reached for this venue.");
-        }
-
         SseEmitter emitter = new SseEmitter(EMITTER_TIMEOUT_MS);
-        list.add(emitter);
-        totalConnections.incrementAndGet();
+        synchronized (list) {
+            if (list.size() >= MAX_CONNECTIONS_PER_VENUE) {
+                totalConnections.updateAndGet(c -> Math.max(0, c - 1));
+                throw new IllegalStateException("Maximum SSE connections reached for this venue.");
+            }
+            list.add(emitter);
+        }
 
         Runnable cleanup = () -> removeEmitter(key, emitter);
         emitter.onCompletion(cleanup);

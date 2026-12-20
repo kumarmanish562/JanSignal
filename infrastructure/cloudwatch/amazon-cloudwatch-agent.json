@@ -1,0 +1,28 @@
+{
+  "agent": {
+    "metrics_collection_interval": 60,
+    "run_as_user": "cwagent"
+  },
+  "logs": {
+    "logs_collected": {
+      "files": {
+        "collect_list": [
+          {
+            "file_path": "/var/log/jansignal/backend-dev.log",
+            "log_group_name": "/jansignal/dev/backend",
+            "log_stream_name": "{instance_id}/backend-dev",
+            "retention_in_days": 14,
+            "timestamp_format": "%Y-%m-%dT%H:%M:%S"
+          },
+          {
+            "file_path": "/var/log/jansignal/backend-prod.log",
+            "log_group_name": "/jansignal/prod/backend",
+            "log_stream_name": "{instance_id}/backend-prod",
+            "retention_in_days": 14,
+            "timestamp_format": "%Y-%m-%dT%H:%M:%S"
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import {
+  BarChart3,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -13,6 +14,7 @@ import {
   Menu,
   QrCode,
   Radio,
+  ScrollText,
   ShieldCheck,
   X,
 } from 'lucide-react';
@@ -42,6 +44,8 @@ export function OperatorLayout() {
     { to: '/operator/reconciliation', label: 'Reconciliation Center', icon: GitCompare },
     { to: '/operator/announcements', label: 'Announcement History', icon: History },
     { to: '/operator/translations', label: 'Translation Center', icon: Languages },
+    { to: '/operator/analytics', label: 'Analytics', icon: BarChart3 },
+    { to: '/operator/audit', label: 'Audit Center', icon: ScrollText },
     { to: '/operator/venues', label: 'Venue & QR Management', icon: QrCode },
     ...(isTenantAdmin ? [{ to: '/operator/admin', label: 'Administration', icon: ShieldCheck }] : []),
   ];

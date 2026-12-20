@@ -32,11 +32,14 @@ import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.polly.PollyClient;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
+import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
+import software.amazon.awssdk.services.s3.model.S3Exception;
 import software.amazon.awssdk.services.s3.model.ServerSideEncryption;
 
 import java.time.Instant;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 @ConditionalOnProperty(prefix = "jansignal.dynamodb", name = "enabled", havingValue = "true")
@@ -53,6 +56,7 @@ public class SpeechSynthesisService {
     private final AnnouncementApplicationService announcementService;
     private final PublicAnnouncementService publicAnnouncementService;
     private final VenueAuthorizationService authorizationService;
+    private final ConcurrentHashMap<String, Object> inFlightLocks = new ConcurrentHashMap<>();
 
     @Autowired
     public SpeechSynthesisService(
@@ -125,65 +129,73 @@ public class SpeechSynthesisService {
         }
 
         VoiceCapability voice = voiceOpt.get();
-        Optional<AnnouncementSpeechRecord> existing =
-                speechRepository.findByVersionAndLanguage(tenantId, venueId, announcementId, versionNumber, lang);
-        if (existing.isPresent()
-                && existing.get().status() == SpeechSynthesisStatus.READY
-                && fingerprint.equals(existing.get().sourceFingerprint())
-                && voice.voiceId().equals(existing.get().voiceId())) {
-            return existing.get();
-        }
+        String lockKey = tenantId + "#" + venueId + "#" + announcementId + "#" + versionNumber + "#" + lang;
+        Object lock = inFlightLocks.computeIfAbsent(lockKey, k -> new Object());
+        synchronized (lock) {
+            try {
+                Optional<AnnouncementSpeechRecord> existing =
+                        speechRepository.findByVersionAndLanguage(tenantId, venueId, announcementId, versionNumber, lang);
+                if (existing.isPresent()
+                        && existing.get().status() == SpeechSynthesisStatus.READY
+                        && fingerprint.equals(existing.get().sourceFingerprint())
+                        && voice.voiceId().equals(existing.get().voiceId())) {
+                    return existing.get();
+                }
 
-        String textToSpeak = resolveVerifiedText(tenantId, venueId, announcementId, version, lang, fingerprint);
-        if (textToSpeak.isBlank()) {
-            throw new IllegalArgumentException("No verified text available for speech synthesis.");
-        }
-        int maxChars = awsProperties != null ? awsProperties.getPolly().getMaxCharacters() : DEFAULT_MAX_CHARACTERS;
-        if (textToSpeak.length() > maxChars) {
-            textToSpeak = textToSpeak.substring(0, maxChars);
-        }
+                String textToSpeak = resolveVerifiedText(tenantId, venueId, announcementId, version, lang, fingerprint);
+                if (textToSpeak.isBlank()) {
+                    throw new IllegalArgumentException("No verified text available for speech synthesis.");
+                }
+                int maxChars = awsProperties != null ? awsProperties.getPolly().getMaxCharacters() : DEFAULT_MAX_CHARACTERS;
+                if (textToSpeak.length() > maxChars) {
+                    textToSpeak = textToSpeak.substring(0, maxChars);
+                }
 
-        if (speechProvider == null || !speechProvider.isAvailable() || s3Client == null || !awsProperties.getS3().isEnabled()) {
-            AnnouncementSpeechRecord unavailable = new AnnouncementSpeechRecord(
-                    tenantId, venueId, announcementId, versionNumber, lang,
-                    voice.voiceId(), voice.engine(), fingerprint, null,
-                    SpeechSynthesisStatus.UNAVAILABLE,
-                    "Amazon Polly speech synthesis is currently disabled.",
-                    now, now);
-            speechRepository.save(unavailable);
-            return unavailable;
-        }
+                if (speechProvider == null || !speechProvider.isAvailable() || s3Client == null || !awsProperties.getS3().isEnabled()) {
+                    AnnouncementSpeechRecord unavailable = new AnnouncementSpeechRecord(
+                            tenantId, venueId, announcementId, versionNumber, lang,
+                            voice.voiceId(), voice.engine(), fingerprint, null,
+                            SpeechSynthesisStatus.UNAVAILABLE,
+                            "Amazon Polly speech synthesis is currently disabled.",
+                            now, now);
+                    speechRepository.save(unavailable);
+                    return unavailable;
+                }
 
-        String s3Key = buildS3Key(tenantId, venueId, announcementId, versionNumber, lang);
-        try {
-            byte[] mp3 = speechProvider.synthesizeMp3(textToSpeak, voice);
-            s3Client.putObject(
-                    PutObjectRequest.builder()
-                            .bucket(awsProperties.getS3().getAudioBucket())
-                            .key(s3Key)
-                            .contentType("audio/mpeg")
-                            .serverSideEncryption(ServerSideEncryption.AES256)
-                            .build(),
-                    RequestBody.fromBytes(mp3));
+                String s3Key = buildS3Key(tenantId, venueId, announcementId, versionNumber, lang);
+                try {
+                    byte[] mp3 = speechProvider.synthesizeMp3(textToSpeak, voice);
+                    s3Client.putObject(
+                            PutObjectRequest.builder()
+                                    .bucket(awsProperties.getS3().getAudioBucket())
+                                    .key(s3Key)
+                                    .contentType("audio/mpeg")
+                                    .serverSideEncryption(ServerSideEncryption.AES256)
+                                    .build(),
+                            RequestBody.fromBytes(mp3));
 
-            AnnouncementSpeechRecord ready = new AnnouncementSpeechRecord(
-                    tenantId, venueId, announcementId, versionNumber, lang,
-                    voice.voiceId(), voice.engine(), fingerprint, s3Key,
-                    SpeechSynthesisStatus.READY, null, now, now);
-            speechRepository.save(ready);
-            return ready;
-        } catch (SdkException ex) {
-            var sanitized = AwsExceptionClassifier.sanitize("PollyOrS3", "SynthesizeSpeech", ex);
-            log.warn("Speech synthesis failed: code={} classification={} requestId={}",
-                    sanitized.errorCode(), sanitized.classification(), sanitized.requestId());
-            AnnouncementSpeechRecord unavailable = new AnnouncementSpeechRecord(
-                    tenantId, venueId, announcementId, versionNumber, lang,
-                    voice.voiceId(), voice.engine(), fingerprint, null,
-                    SpeechSynthesisStatus.UNAVAILABLE,
-                    "Speech synthesis temporarily unavailable (" + sanitized.errorCode() + ").",
-                    now, now);
-            speechRepository.save(unavailable);
-            return unavailable;
+                    AnnouncementSpeechRecord ready = new AnnouncementSpeechRecord(
+                            tenantId, venueId, announcementId, versionNumber, lang,
+                            voice.voiceId(), voice.engine(), fingerprint, s3Key,
+                            SpeechSynthesisStatus.READY, null, now, now);
+                    speechRepository.save(ready);
+                    return ready;
+                } catch (SdkException ex) {
+                    var sanitized = AwsExceptionClassifier.sanitize("PollyOrS3", "SynthesizeSpeech", ex);
+                    log.warn("Speech synthesis failed: code={} classification={} requestId={}",
+                            sanitized.errorCode(), sanitized.classification(), sanitized.requestId());
+                    AnnouncementSpeechRecord unavailable = new AnnouncementSpeechRecord(
+                            tenantId, venueId, announcementId, versionNumber, lang,
+                            voice.voiceId(), voice.engine(), fingerprint, null,
+                            SpeechSynthesisStatus.UNAVAILABLE,
+                            "Speech synthesis temporarily unavailable (" + sanitized.errorCode() + ").",
+                            now, now);
+                    speechRepository.save(unavailable);
+                    return unavailable;
+                }
+            } finally {
+                inFlightLocks.remove(lockKey, lock);
+            }
         }
     }
 
@@ -238,11 +250,20 @@ public class SpeechSynthesisService {
         if (s3Client == null || !awsProperties.getS3().isEnabled()) {
             throw new ResourceNotFoundException("Audio storage is not enabled.");
         }
-        return s3Client.getObjectAsBytes(GetObjectRequest.builder()
-                        .bucket(awsProperties.getS3().getAudioBucket())
-                        .key(record.s3Key())
-                        .build())
-                .asByteArray();
+        try {
+            return s3Client.getObjectAsBytes(GetObjectRequest.builder()
+                            .bucket(awsProperties.getS3().getAudioBucket())
+                            .key(record.s3Key())
+                            .build())
+                    .asByteArray();
+        } catch (NoSuchKeyException ex) {
+            throw new ResourceNotFoundException("Generated audio has expired or is no longer available.");
+        } catch (S3Exception ex) {
+            if (ex.statusCode() == 404) {
+                throw new ResourceNotFoundException("Generated audio has expired or is no longer available.");
+            }
+            throw ex;
+        }
     }
 
     private String resolveVerifiedText(
