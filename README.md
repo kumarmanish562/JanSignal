@@ -65,10 +65,21 @@ cd M:\SpringBoot\Project\JanSignal\backend
 - **Ordinary Suite (`-DexcludedGroups=dynamodb-local,aws-sso,dynamodb-cloud,s3-cloud,transcribe-cloud,bedrock-cloud,translate-cloud`):** `181` passed, `0` failures, `0` errors, `0` skipped (`BUILD SUCCESS`).
 - **DynamoDB Local Integration Suite (`*IT`):** Latest run (Milestone 13.8.4) `35` executed, `33` passed, `0` failures, `2` errors (`15000 ms` `ApiCallTimeoutException` under load); prior baseline (Milestone 12.7.3) was `35/35` passing.
 - **Cloud Integration (Opt-In):** `AwsStsAuthenticationIT` `1/1`, `DynamoDbCloudConnectivityIT` `1/1`, `DynamoDbCloudPersistenceIT` `1/1` passed. `JanSignalCloudDomainPersistenceIT` errored `6/6` in `finally` cleanup (bug fixed, re-run deferred; see [Milestone 13 Closure](docs/architecture/dynamodb-milestone-closure.md)).
-- **Simulated Data Disclaimer:** All railway, airport, hospital, university, wedding, and festival announcements in tests and scripts are simulated demonstration fixtures.
+
+
+
+- **Simulated Data Disclaimer:** All railway, airport, hospital, university, wedding, and 
+
+
+ announcem
+
+ents in tests and scripts are simulated demonstration fixtures.
 
 ## 6. Documentation Index
 - [Milestone 8 Authentication & Cognito Verification](docs/security/03-authentication-verification.md)
 - [Milestone 9 Backend Acceptance Report](docs/testing/backend-acceptance.md)
 - [Milestone 12 AWS SDK Foundation Closure](docs/architecture/aws-sdk-foundation-milestone-closure.md)
 - [Milestone 13 Cloud DynamoDB Conditional Closure](docs/architecture/dynamodb-milestone-closure.md)
+
+
+
